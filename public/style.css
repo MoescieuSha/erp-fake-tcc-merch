@@ -62,7 +62,7 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 }
 
 /* Grilles */
-.tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tuiles { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; margin-bottom: 12px; }
 .grille { display: grid; gap: 12px; margin-bottom: 12px; }
 .grille.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grille.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -81,9 +81,31 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .tuile .valeur { font-size: 1.9rem; font-weight: 650; line-height: 1.1; }
 .tuile.heros .valeur { font-size: 2.6rem; }
 .tuile .precision { color: var(--encre-2); font-size: 0.85rem; margin-top: 4px; }
-.tuile .ligne-valeur { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
-.tuile .tendance { width: 45%; max-width: 160px; height: 40px; }
-.tuile .tendance svg { display: block; width: 100%; height: 40px; overflow: visible; }
+.tuile .ligne-valeur { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.tuile .valeur .statut { gap: 8px; }
+.tuile .valeur .statut svg { width: 0.75em; height: 0.75em; }
+.tuile .a-droite { margin-left: auto; text-align: right; font-size: 1.05rem; }
+.tuile .ligne-valeur .precision { margin-top: 0; }
+.sous-bloc { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--grille); }
+.etiquette-bloc { font-size: 0.8rem; color: var(--encre-2); margin-bottom: 2px; }
+.ligne-cmd { display: flex; align-items: baseline; gap: 10px; font-size: 1.15rem; }
+.graphique { width: 100%; margin-top: 6px; }
+.graphique svg { display: block; width: 100%; height: auto; overflow: visible; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8rem; color: var(--encre-2); margin-top: 4px; }
+.legende > span { display: inline-flex; align-items: center; gap: 6px; }
+.cle-ligne { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
+.cle-ligne.s1 { background: var(--serie-1); }
+.cle-ligne.s2 { background: var(--serie-2); }
+
+/* Carte repliable */
+details.repli > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+details.repli > summary::-webkit-details-marker { display: none; }
+details.repli > summary h2 { margin: 0; }
+details.repli[open] > summary { margin-bottom: 8px; }
+.bouton { font-size: 0.8rem; color: var(--encre); border: 1px solid var(--axe); border-radius: 999px; padding: 2px 12px; white-space: nowrap; }
+details.repli > summary:hover .bouton { background: color-mix(in srgb, var(--grille) 60%, transparent); }
+details.repli .fermer, details.repli[open] .ouvrir { display: none; }
+details.repli[open] .fermer { display: inline; }
 
 /* États : icône + libellé, jamais la couleur seule */
 .statut { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -114,27 +136,12 @@ tbody tr:not(.groupe):hover td { background: color-mix(in srgb, var(--grille) 50
 .graduation { fill: var(--encre-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 .etiquette { fill: var(--encre); font-size: 11px; font-weight: 600; }
 
-/* Plan t-shirts */
-.plan-tete { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.plan-tete .valeur { font-size: 1.9rem; font-weight: 650; }
-.comparaison { margin: 8px 0 10px; }
-.comparaison .ligne { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; gap: 6px; font-size: 0.82rem; }
-.comparaison .ligne + .ligne { margin-top: 3px; }
-.barre.gris .rempli { background: var(--discret); }
-.trimestres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.trimestres > div { border: 1px solid var(--grille); border-radius: 8px; padding: 5px 8px; }
-.trimestres .q { font-size: 0.75rem; color: var(--encre-2); }
-.trimestres .nb { font-size: 1.3rem; font-weight: 650; }
-.trimestres .quand { font-size: 0.75rem; color: var(--encre-2); }
-details.detail { margin-top: 8px; font-size: 0.82rem; }
-details.detail summary { cursor: pointer; color: var(--encre-2); }
-details.detail table { margin-top: 6px; }
-
 /* Carte de chaleur */
 table.chaleur { border-collapse: separate; border-spacing: 2px; }
 .chaleur td { border-top: none; padding-top: 1px; padding-bottom: 1px; }
-.chaleur td.c { text-align: center; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 2px; width: 13%; font-size: 0.82rem; }
+.chaleur td.c { text-align: center; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 2px; width: 17%; font-size: 0.82rem; }
 .chaleur th.s { text-align: center; }
+.chaleur td.nom { width: 32%; }
 .chaleur th.s.prochaine { color: var(--encre); font-weight: 700; }
 .chaleur .vide { color: var(--encre-2); }
 .c1 { background: var(--seq-1); color: var(--seq-t1); }
@@ -171,11 +178,10 @@ table.chaleur { border-collapse: separate; border-spacing: 2px; }
   .grille.trois > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tuiles { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .grille.deux, .grille.trois { grid-template-columns: minmax(0, 1fr); }
   .tuile .valeur { font-size: 1.5rem; }
   .tuile.heros .valeur { font-size: 1.9rem; }
-  .tuile .tendance { display: none; }
   .tuile .statut { white-space: normal; }
   .masquable { display: none; }
 }

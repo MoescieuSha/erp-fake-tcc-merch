@@ -24,11 +24,11 @@ Le fichier ne contient que des agrégats (aucun nom de client) : il peut être p
 
 ## Mise en place (une seule fois)
 
-1. **Créer un dépôt vide sur GitHub** (privé de préférence), par exemple `merch-tableau-de-bord`,
+1. **Créer un dépôt vide sur GitHub** (privé de préférence), par exemple `erp-fake-tcc-merch`,
    sans README ni licence.
 2. **Le relier à ce dossier** :
    ```powershell
-   git remote add origin https://github.com/<votre-compte>/merch-tableau-de-bord.git
+   git remote add origin https://github.com/<votre-compte>/erp-fake-tcc-merch.git
    ```
 3. **Première publication** : `.\publier.ps1` (fait le premier commit et le premier push).
    Si Windows refuse d'exécuter le script (« l'exécution de scripts est désactivée ») :
@@ -36,11 +36,11 @@ Le fichier ne contient que des agrégats (aucun nom de client) : il peut être p
    `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 4. **Connecter Cloudflare au dépôt** : tableau de bord Cloudflare > *Workers & Pages* > *Create*
    > *Import a repository* > autoriser GitHub > choisir le dépôt. Réglages :
-   - nom du projet : `merch-tableau-de-bord` (doit être celui de `wrangler.jsonc`) ;
+   - nom du projet : `erp-fake-tcc-merch` (doit être celui de `wrangler.jsonc`) ;
    - commande de build : vide ;
    - commande de déploiement : `npx wrangler deploy` (valeur proposée).
 
-   Cloudflare déploie et donne l'adresse : `https://merch-tableau-de-bord.<votre-sous-domaine>.workers.dev`.
+   Cloudflare déploie et donne l'adresse : `https://erp-fake-tcc-merch.<votre-sous-domaine>.workers.dev`.
 
 ## Mettre les chiffres à jour
 

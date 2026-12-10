@@ -105,65 +105,120 @@ function entete(d) {
 }
 
 // ======================================================================
-// 1. Tuiles
+// 1. Tuiles : deux questions, deux réponses directes
 // ======================================================================
 function tuiles(d) {
   const ext = d.fraicheur[0].date_extraction;
 
-  // Que commander ?
+  // Prochain événement : a-t-on assez de stock ? Et quelle est la prochaine commande ?
+  const p = d.prochain_evenement[0];
   const cmd = d.q3_reassort;
+  let commande;
   if (cmd.length) {
     const cle = (x) => x.commander_avant || x.date_rupture;
     const u = [...cmd].sort((a, b) => cle(a).localeCompare(cle(b)))[0];
     const lot = cmd.filter((x) => cle(x) === cle(u) && x.fournisseur === u.fournisseur);
     const reste = ecart(ext, cle(u));
-    const quand = reste < 0 ? statut("critique", "en retard") : reste <= 21 ? statut("attention", `dans ${reste} j`) : `dans ${reste} jours`;
-    remplir("t-commande", titre("Prochaine commande"),
-      h("div", { class: "valeur" }, `${u.commander_avant ? "avant le " : "manque le "}${dCourte(cle(u))}`),
-      h("div", { class: "precision" }, lot.length === 1 ? `${nb(u.quantite_suggeree)} × ${variante(u)}` : `${lot.length} articles`,
-        ` · ${u.fournisseur} · `, quand));
+    commande = h("div", { class: "sous-bloc" },
+      h("div", { class: "etiquette-bloc" }, "Prochaine commande"),
+      h("div", { class: "ligne-cmd" },
+        h("strong", null, `${u.commander_avant ? "avant le " : "manque le "}${dCourte(cle(u))}`),
+        reste < 0 ? statut("critique", "en retard") : reste <= 21 ? statut("attention", `dans ${reste} j`) : h("span", { class: "sec" }, `dans ${reste} jours`)),
+      h("div", { class: "precision" },
+        lot.length === 1 ? `${nb(u.quantite_suggeree)} × ${variante(u)}` : `${lot.length} articles`, ` · ${u.fournisseur}`));
   } else {
-    remplir("t-commande", titre("Prochaine commande"), h("div", { class: "valeur" }, "Rien"),
-      h("div", { class: "precision" }, `stock suffisant jusqu'au ${dCourte(d.q3_contexte[0].date_horizon)}`));
+    commande = h("div", { class: "sous-bloc" }, h("div", { class: "etiquette-bloc" }, "Prochaine commande"),
+      h("div", { class: "precision" }, `rien avant le ${dCourte(d.q3_contexte[0].date_horizon)}`));
   }
+  remplir("t-evenement", titre("Prochain événement : assez de stock ?"),
+    h("div", { class: "ligne-valeur" },
+      h("div", { class: "valeur" }, p.stock_suffisant ? statut("bon", "Oui") : statut("critique", "Non")),
+      h("div", { class: "a-droite" }, h("strong", null, dJour(p.date)), h("div", { class: "sec" }, `dans ${ecart(ext, p.date)} jours`))),
+    h("div", { class: "precision" }, p.stock_suffisant
+      ? `${p.theme} · aucune variante ne manquera`
+      : `${p.theme} · ${p.variantes_en_manque} variante${p.variantes_en_manque > 1 ? "s" : ""} en manque`),
+    commande);
 
-  // Le merch rapporte-t-il ?
+  // Le merch rapporte-t-il ? Réponse directe, puis les deux courbes.
   const t = d.q1_synthese[0], m = d.q1_solde_mensuel;
   let depuis = null;
   for (let i = m.length - 1; i >= 0 && m[i].solde_cumule_ht >= 0; i--) depuis = m[i].mois;
-  const tendance = h("div", { class: "tendance" });
-  remplir("t-solde", titre("Le merch rapporte-t-il ?"),
-    h("div", { class: "ligne-valeur" }, h("div", { class: "valeur" }, eurSigne.format(t.solde_ht)), tendance),
-    h("div", { class: "precision" }, "ventes − achats · ",
-      t.solde_ht >= 0 ? statut("bon", `positif depuis ${mois(depuis, "long")}`) : statut("attention", "achats pas encore remboursés")));
-  sparkline(tendance, m);
-
-  // Combien dort en stock ?
-  const articles = d.q2_produits.reduce((a, x) => a + x.stock, 0);
-  remplir("t-stock", titre("Argent immobilisé en stock"),
-    h("div", { class: "valeur" }, eur.format(t.stock_ht)),
-    h("div", { class: "precision" }, `${nb(articles)} articles au coût d'achat`));
-
-  // Prochain événement
-  const p = d.prochain_evenement[0];
-  remplir("t-evenement", titre("Prochain événement"),
-    h("div", { class: "valeur" }, dJour(p.date)),
-    h("div", { class: "precision" }, `${p.theme} · dans ${ecart(ext, p.date)} jours`));
+  const oui = t.solde_ht >= 0;
+  const zone = h("div", { class: "graphique" });
+  remplir("t-rapporte", titre("Le merch rapporte-t-il ?"),
+    h("div", { class: "ligne-valeur" },
+      h("div", { class: "valeur" }, oui ? statut("bon", "Oui") : statut("attention", "Pas encore")),
+      h("div", { class: "precision" }, oui
+        ? `depuis ${mois(depuis, "long")} : les ventes ont remboursé les achats (${eurSigne.format(t.solde_ht)})`
+        : `il manque ${eur.format(-t.solde_ht)} de ventes pour rembourser les achats`)),
+    zone,
+    h("div", { class: "legende" },
+      h("span", null, h("span", { class: "cle-ligne s1" }), "Ventes − achats, cumulés"),
+      h("span", null, h("span", { class: "cle-ligne s2" }), "Argent immobilisé en stock")));
+  const dessiner = () => deuxCourbes(zone, m, ext);
+  dessiner();
+  new ResizeObserver(dessiner).observe(zone);
 }
 
-function sparkline(conteneur, m) {
-  const W = 160, H = 40, v = m.map((x) => x.solde_cumule_ht);
-  const lo = Math.min(0, ...v), hi = Math.max(0, ...v);
-  const x = (i) => (i * W) / (v.length - 1), y = (val) => 3 + ((hi - val) / (hi - lo || 1)) * (H - 6);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img",
-    "aria-label": `Solde cumulé de ${mois(m[0].mois, "long")} à ${mois(m[m.length - 1].mois, "long")}` });
-  svg.append(
-    s("line", { x1: 0, x2: W, y1: y(0), y2: y(0), stroke: couleur("--axe"), "stroke-width": 1, "vector-effect": "non-scaling-stroke" }),
-    s("path", { d: v.map((val, i) => `${i ? "L" : "M"}${x(i)},${y(val)}`).join(""), fill: "none", stroke: couleur("--serie-1"), "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }),
-    s("circle", { cx: x(v.length - 1), cy: y(v[v.length - 1]), r: 3.5, fill: couleur("--serie-1"), stroke: couleur("--surface"), "stroke-width": 2 }));
-  conteneur.append(svg);
-  survol(conteneur, () => ["Solde cumulé (ventes − achats)",
-    m.filter((_, i) => i % 3 === 0 || i === m.length - 1).map((x) => [eurSigne.format(x.solde_cumule_ht), mois(x.mois, "long")])]);
+// Deux courbes, un seul axe (même unité, euros) : l'écart entre elles se lit directement.
+function deuxCourbes(zone, m, ext) {
+  const W = Math.max(280, zone.clientWidth), H = 150;
+  if (zone.dataset.l === String(W)) return;
+  zone.dataset.l = W;
+  const g = 44, dr = 70, hh = 8, b = 18;
+  const series = [
+    { cle: "solde_cumule_ht", nom: "ventes − achats", c: couleur("--serie-1"), f: eurSigne },
+    { cle: "stock_ht", nom: "en stock", c: couleur("--serie-2"), f: eur }];
+  const tout = m.flatMap((x) => [x.solde_cumule_ht, x.stock_ht]);
+  const pas = 1000;
+  const lo = Math.floor(Math.min(0, ...tout) / pas) * pas, hi = Math.ceil(Math.max(0, ...tout) / pas) * pas;
+  const x = (i) => g + (i * (W - g - dr)) / (m.length - 1);
+  const y = (v) => hh + ((hi - v) / (hi - lo)) * (H - hh - b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, tabindex: "0", role: "img",
+    "aria-label": `De ${mois(m[0].mois, "long")} à ${mois(m[m.length - 1].mois, "long")} : ventes moins achats de ${eur.format(m[0].solde_cumule_ht)} à ${eur.format(m[m.length - 1].solde_cumule_ht)}, stock de ${eur.format(m[0].stock_ht)} à ${eur.format(m[m.length - 1].stock_ht)}.` });
+  for (let t = lo; t <= hi; t += pas) {
+    svg.append(s("line", { x1: g, x2: W - dr, y1: y(t), y2: y(t), stroke: couleur(t === 0 ? "--axe" : "--grille"), "stroke-width": 1, "shape-rendering": "crispEdges" }),
+      s("text", { x: g - 6, y: y(t) + 4, "text-anchor": "end", class: "graduation" }, nb(t)));
+  }
+  m.forEach((mm, i) => {
+    if (i % 2 === 0 || i === m.length - 1) svg.append(s("text", { x: x(i), y: H - 3, "text-anchor": "middle", class: "graduation" }, mois(mm.mois).replace(".", "")));
+  });
+  const n = m.length - 1;
+  for (const se of series) {
+    svg.append(s("path", { d: m.map((mm, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(mm[se.cle]).toFixed(1)}`).join(""), fill: "none", stroke: se.c, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+      s("circle", { cx: x(n), cy: y(m[n][se.cle]), r: 4, fill: se.c, stroke: couleur("--surface"), "stroke-width": 2 }),
+      s("text", { x: x(n) + 8, y: y(m[n][se.cle]) + 4, class: "etiquette" }, se.f.format(m[n][se.cle])));
+  }
+  // Réticule : se cale sur le mois le plus proche, donne les deux valeurs.
+  const ret = s("line", { y1: hh, y2: H - b, stroke: couleur("--axe"), "stroke-width": 1, visibility: "hidden" });
+  const zoneSurvol = s("rect", { x: g, y: 0, width: W - g - dr, height: H, fill: "transparent" });
+  svg.append(ret, zoneSurvol);
+  let cur = n;
+  const afficher = (i, evt) => {
+    cur = i;
+    ret.setAttribute("x1", x(i)); ret.setAttribute("x2", x(i)); ret.setAttribute("visibility", "visible");
+    const mm = m[i];
+    const partiel = i === n && ext.slice(0, 7) === mm.mois ? ` (au ${dCourte(ext)})` : "";
+    montrer(evt, mois(mm.mois, "long") + partiel, [
+      [eurSigne.format(mm.solde_cumule_ht), "ventes − achats, cumulés", series[0].c],
+      [eur.format(mm.stock_ht), "en stock", series[1].c],
+      [eur.format(mm.solde_cumule_ht + mm.stock_ht), "marge cumulée (somme des deux)"]]);
+  };
+  const masquer = () => { ret.setAttribute("visibility", "hidden"); cacher(); };
+  zoneSurvol.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    afficher(Math.max(0, Math.min(n, Math.round(((px - g) / (W - g - dr)) * n))), e);
+  });
+  zoneSurvol.addEventListener("pointerleave", masquer);
+  svg.addEventListener("focus", (e) => afficher(cur, e));
+  svg.addEventListener("blur", masquer);
+  svg.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    afficher(Math.max(0, Math.min(n, cur + (e.key === "ArrowRight" ? 1 : -1))), { currentTarget: svg, type: "key" });
+  });
+  zone.replaceChildren(svg);
 }
 
 // ======================================================================
@@ -233,21 +288,20 @@ function topMarge(d) {
 
 function flop(d) {
   const l = d.q6_flop;
-  const max = Math.max(1.2, ...l.map((x) => x.ventes_par_euro));
+  const max = Math.max(...l.map((x) => x.ventes_par_euro));
   remplir("c-flop", titre("Flop 5", "ventes pour 1 € d'achat"),
     h("table", null, h("tbody", null, l.map((x) => {
       const tr = h("tr", null,
         h("td", { class: "nom" }, court(x.modele)),
-        h("td", null, barre(x.ventes_par_euro, max, eur2.format(x.ventes_par_euro), null, 1 / max)),
-        h("td", { class: "n sec" }, x.raison));
+        h("td", null, barre(x.ventes_par_euro, max, eur2.format(x.ventes_par_euro))),
+        h("td", { class: "n sec" }, `${nb(x.vendus)} vendus`));
       survol(tr, () => [x.modele, [
         [eur.format(x.ventes_ht), `de ventes pour ${eur.format(x.achats_ht)} d'achats`, couleur("--serie-1")],
         [`${nb(x.vendus)} / ${nb(x.achetes)}`, "vendus / achetés"],
         [x.taux_marge === null ? "–" : pct(x.taux_marge), "de marge"],
         [dLongue(x.lancement), "premier achat"]]]);
       return tr;
-    }))),
-    h("div", { class: "legende-repere" }, "Trait vertical : 1 €, l'achat est remboursé."));
+    }))));
 }
 
 function evenements(d) {
@@ -293,49 +347,8 @@ function evenements(d) {
 }
 
 // ======================================================================
-// 4. Prévoir
+// 4. Saisons
 // ======================================================================
-function plan(d) {
-  const p = d.q7_plan_tshirts;
-  const { annee_reference: ref, annee_plan: an } = p[0];
-  const v = new Map();
-  for (const x of p) {
-    const k = `${x.modele}|${x.couleur}|${x.taille}`;
-    if (!v.has(k)) v.set(k, { ...x, q: [] });
-    v.get(k).q[x.trimestre - 1] = x;
-  }
-  const l = [...v.values()];
-  const S = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
-  const parT = [0, 1, 2, 3].map((t) => S(l, (x) => x.q[t].a_commander));
-  const quandT = [0, 1, 2, 3].map((t) => l.map((x) => x.q[t].commander_avant).filter(Boolean).sort()[0]);
-  const aCommander = S(parT, (x) => x), achetes = S(l, (x) => x.achetes_annee_reference), vendus = S(l, (x) => x.vendus_annee_reference);
-  const stock = S(l, (x) => x.stock), surstock = stock + aCommander - vendus;
-  const max = Math.max(achetes, vendus, aCommander);
-  const ligne = (lib, val, classe) => h("div", { class: "ligne" }, h("span", { class: "sec" }, lib), barre(val, max, nb(val), classe));
-  const TR = ["janv.–mars", "avr.–juin", "juil.–sept.", "oct.–déc."];
-
-  remplir("c-plan", titre(`Combien de t-shirts pour ${an} ?`, `si ${ref} se répète`),
-    h("div", { class: "plan-tete" }, h("span", { class: "valeur" }, nb(aCommander)), h("span", null, "à commander"),
-      statut("attention", `${nb(surstock)} resteront invendus fin ${an}`)),
-    h("div", { class: "comparaison" },
-      ligne(`Achetés pour ${ref}`, achetes, "gris"),
-      ligne(`Vendus en ${ref}`, vendus, "gris"),
-      ligne(`À commander pour ${an}`, aCommander)),
-    h("div", { class: "trimestres" }, parT.map((n, t) => h("div", null,
-      h("div", { class: "q" }, `T${t + 1} · ${TR[t]}`),
-      h("div", { class: "nb" }, n ? nb(n) : "–"),
-      h("div", { class: "quand" }, n && quandT[t] ? `avant le ${dCourte(quandT[t])}` : n ? "" : "rien")))),
-    h("details", { class: "detail" }, h("summary", null, "Par couleur et taille"),
-      h("table", null,
-        h("thead", null, h("tr", null, h("th", null, "T-shirt"), h("th", { class: "n" }, "Stock"), ["T1", "T2", "T3", "T4"].map((x) => h("th", { class: "n" }, x)), h("th", { class: "n" }, "Reste"))),
-        h("tbody", null, l.map((x) => {
-          const reste = x.stock + S(x.q, (q) => q.a_commander) - S(x.q, (q) => q.besoin);
-          return h("tr", null, h("td", { class: "nom" }, variante(x)), h("td", { class: "n" }, nb(x.stock)),
-            x.q.map((q) => h("td", { class: "n" }, q.a_commander ? nb(q.a_commander) : h("span", { class: "sec" }, "–"))),
-            h("td", { class: "n" }, reste > 0 ? nb(reste) : h("span", { class: "sec" }, "–")));
-        })))));
-}
-
 const SAISONS = ["Hiver", "Printemps", "Été", "Automne"];
 const SEUILS = [0.5, 1, 2, 4];
 const classe = (v) => 1 + SEUILS.filter((t) => v > t).length;
@@ -343,7 +356,10 @@ const classe = (v) => 1 + SEUILS.filter((t) => v > t).length;
 function saisons(d) {
   const prochaine = d.prochain_evenement[0].saison;
   const cell = new Map(d.q5_saisons.map((x) => [`${x.modele}|${x.saison}`, x]));
-  remplir("c-saisons", titre("Que vend chaque saison ?", "articles vendus au stand par événement"),
+  // Repliée par défaut : analyse de fond, pas une réponse du jour.
+  remplir("c-saisons", h("details", { class: "repli" },
+    h("summary", null, titre("Que vend chaque saison ?", "articles vendus au stand par événement"),
+      h("span", { class: "bouton" }, h("span", { class: "ouvrir" }, "Afficher"), h("span", { class: "fermer" }, "Masquer"))),
     h("table", { class: "chaleur" },
       h("thead", null, h("tr", null, h("th", null, ""),
         SAISONS.map((sa) => h("th", { class: `s${sa === prochaine ? " prochaine" : ""}` }, sa === prochaine ? `▸ ${sa}` : sa)))),
@@ -357,20 +373,21 @@ function saisons(d) {
           return td;
         }))))),
     h("div", { class: "echelle", "aria-hidden": "true" }, ["≤ 0,5", "≤ 1", "≤ 2", "≤ 4", "> 4"].map((t, i) => h("span", { class: `case c${i + 1}` }, t)),
-      h("span", null, `▸ saison du prochain événement · – : pas encore lancé`)));
+      h("span", null, `▸ saison du prochain événement · – : pas encore lancé`))));
 }
 
 // ======================================================================
 // Méthode (repliée) : tout ce qui explique, rien de ce qui répond
 // ======================================================================
 function methode(d) {
-  const ref = d.q7_plan_tshirts[0]?.annee_reference;
+  const ref = d.fraicheur[0].date_extraction.slice(0, 4);
   const notes = [
     "Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs comptabilisées.",
-    "Le merch rapporte-t-il : ventes moins achats depuis le premier achat. La marge sur les articles vendus est plus élevée ; la différence est l'argent immobilisé en stock.",
-    `Commandes et plan t-shirts : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
+    "Le merch rapporte-t-il : oui dès que les ventes cumulées dépassent les achats cumulés. Stock de chaque fin de mois reconstitué par les mouvements (achats moins ventes) au coût d'achat moyen, et rapproché du stock relevé dans Odoo. La somme des deux courbes est la marge cumulée.",
+    "Prochain événement, assez de stock : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
+    `À commander : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
     "Limite : l'ERP n'enregistre que les ventes réalisées. Un client reparti sans sa taille ne laisse aucune trace : les tailles en rupture sont sous-estimées.",
-    "Flop 5 : ventes HT divisées par les achats HT du produit. Raisons : aucune vente ; ventes faibles (moins de 30 % du stock acheté écoulé) ; marge faible (moins de 40 % du prix de vente) ; pas remboursé (moins de 1 €) ; peu rentable. Un produit récent a eu moins de temps pour se vendre.",
+    "Flop 5 : ventes HT divisées par les achats HT du produit (moins de 1 € : achat pas encore remboursé). Un produit récent a eu moins de temps pour se vendre.",
     "À emporter : ventes moyennes au stand des événements de la même saison, arrondies au-dessus.",
     "Événements : présence comptée par l'association (source hors Odoo). Un acheteur = une facture du stand.",
     "Chaîne : Odoo → exports xlsx → ETL Python et DuckDB → vues SQL (une par question) → ce tableau de bord.",
@@ -381,5 +398,5 @@ function methode(d) {
 // ---------- chargement ----------
 fetch("donnees.json", { cache: "no-store" })
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => { entete(d); tuiles(d); commandes(d); emporter(d); topMarge(d); flop(d); evenements(d); plan(d); saisons(d); methode(d); })
+  .then((d) => { entete(d); tuiles(d); commandes(d); emporter(d); topMarge(d); flop(d); evenements(d); saisons(d); methode(d); })
   .catch((err) => { document.getElementById("etat").textContent = `Impossible de charger les données (${err.message}).`; console.error(err); });
