@@ -1,0 +1,180 @@
+/* Rôles de couleur : définis une fois, clair et sombre (palette validée). */
+.viz-root, .infobulle {
+  color-scheme: light;
+  --plan: #f9f9f9;
+  --surface: #ffffff;
+  --encre: #191919;
+  --encre-2: #666666;
+  --grille: #e7e7e7;
+  --axe: #c2c2c2;
+  --bord: rgba(11, 11, 11, 0.10);
+  --serie-1: #257de0;          /* marge, solde */
+  --serie-2: #f47230;          /* stock immobilisé */
+  --attention: #fbb315;
+  --critique: #dc3c3d;
+  /* rampe séquentielle (bleu), du plus faible au plus fort */
+  --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #2370cd; --seq-5: #0e3d7e;
+  --seq-t1: #191919; --seq-t2: #191919; --seq-t3: #191919; --seq-t4: #ffffff; --seq-t5: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) :is(.viz-root, .infobulle) {
+    color-scheme: dark;
+    --plan: #0b0b0b;
+    --surface: #191919;
+    --encre: #efefef;
+    --encre-2: #9c9c9c;
+    --grille: #303030;
+    --axe: #474747;
+    --bord: rgba(255, 255, 255, 0.10);
+    --serie-1: #338ced;
+    --serie-2: #e76624;
+    --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #84b9f3;
+    --seq-t1: #ffffff; --seq-t2: #ffffff; --seq-t3: #ffffff; --seq-t4: #ffffff; --seq-t5: #0b0b0b;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #f9f9f9; }
+@media (prefers-color-scheme: dark) { body { background: #0b0b0b; } }
+
+.viz-root {
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--encre);
+  background: var(--plan);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 { font-size: 1.6rem; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 1.1rem; margin: 0 0 4px; font-weight: 650; }
+.sous-titre, .note, .pied { color: var(--encre-2); }
+.sous-titre { margin: 0; }
+.entete { margin-bottom: 20px; }
+.entete details { margin-top: 6px; color: var(--encre-2); }
+.entete details ul { margin: 6px 0 0; padding-left: 20px; }
+
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.reponse { margin: 0 0 16px; font-size: 1rem; }
+.note { font-size: 0.85rem; margin: 12px 0 0; }
+.pied { font-size: 0.8rem; margin-top: 24px; }
+.pied p { margin: 4px 0; }
+
+/* Chiffre principal (un seul sur la page) */
+.heros { display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; margin-bottom: 12px; }
+.heros .valeur { font-size: 3rem; font-weight: 650; line-height: 1.1; }
+.heros .libelle { color: var(--encre-2); max-width: 32em; }
+
+/* Graphique linéaire */
+.graphique { position: relative; width: 100%; }
+.graphique svg { display: block; width: 100%; height: auto; overflow: visible; }
+.graphique svg:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 4px; border-radius: 4px; }
+.graduation { fill: var(--encre-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.etiquette-fin { fill: var(--encre); font-size: 13px; font-weight: 600; }
+
+/* Tableaux à barres (une barre par cellule, échelle commune par colonne) */
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 500; color: var(--encre-2); font-size: 0.85rem; padding: 0 8px 6px 0; vertical-align: bottom; }
+td { padding: 5px 8px 5px 0; vertical-align: middle; border-top: 1px solid var(--grille); }
+td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tableau-barres td.nom { width: 34%; }
+.tableau-barres tbody tr:hover td { background: color-mix(in srgb, var(--grille) 45%, transparent); }
+.secondaire { color: var(--encre-2); font-size: 0.85rem; }
+
+.barre { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.barre .rempli {
+  display: block; height: 12px; flex: 0 0 auto;
+  width: calc((100% - 4.5rem) * var(--r));
+  border-radius: 0 4px 4px 0;               /* arrondi au bout, carré sur la ligne de base */
+  background: var(--serie-1);
+}
+.barre.stock .rempli { background: var(--serie-2); }
+.barre .val { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.9rem; position: relative; background: var(--surface); padding: 0 2px; }
+
+/* États : toujours icône + libellé, jamais la couleur seule */
+.statut { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; white-space: nowrap; }
+.statut svg { width: 14px; height: 14px; flex: none; }
+.statut.attention svg { fill: var(--attention); }
+.statut.critique svg { fill: var(--critique); }
+
+/* Flop 5 : repère à 1 € (achat remboursé) */
+.repere { position: relative; }
+.repere::before {
+  content: ""; position: absolute; top: -5px; bottom: -5px; width: 1px;
+  left: calc((100% - 4.5rem) * var(--seuil)); background: var(--encre-2);
+}
+
+/* Plan annuel */
+.plan th .detail { display: block; font-size: 0.75rem; font-weight: 400; }
+.plan td.fort { font-weight: 650; }
+.plan td.vide { color: var(--encre-2); }
+.plan tfoot td { border-top: 1px solid var(--axe); font-weight: 650; }
+
+/* Réassort */
+.groupe td { border-top: none; padding-top: 14px; font-weight: 600; }
+.groupe .secondaire { font-weight: 400; }
+
+.defile { overflow-x: auto; }
+.defile > table { min-width: 520px; }
+
+/* Carte de chaleur (saisons) */
+table.chaleur { border-collapse: separate; border-spacing: 0; }
+.chaleur th.saison, .chaleur td.cellule { width: 14%; }
+.chaleur td.cellule { text-align: center; font-variant-numeric: tabular-nums; border: 2px solid var(--surface); border-radius: 6px; padding: 6px 4px; }
+.chaleur th.saison { text-align: center; }
+.chaleur th.saison.prochaine { color: var(--encre); font-weight: 650; }
+.chaleur th.saison.prochaine span { display: block; font-weight: 400; font-size: 0.75rem; color: var(--encre-2); }
+.chaleur td.nom { border-top: 1px solid var(--grille); }
+.chaleur .vide { color: var(--encre-2); }
+.c1 { background: var(--seq-1); color: var(--seq-t1); }
+.c2 { background: var(--seq-2); color: var(--seq-t2); }
+.c3 { background: var(--seq-3); color: var(--seq-t3); }
+.c4 { background: var(--seq-4); color: var(--seq-t4); }
+.c5 { background: var(--seq-5); color: var(--seq-t5); }
+.echelle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; font-size: 0.8rem; color: var(--encre-2); }
+.echelle span.case { display: inline-block; min-width: 2.6rem; padding: 2px 4px; border-radius: 4px; text-align: center; }
+.cellule:focus-visible, .barre:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 1px; }
+
+/* Données détaillées (équivalent accessible des graphiques) */
+details.donnees { margin-top: 12px; font-size: 0.85rem; }
+details.donnees summary { cursor: pointer; color: var(--encre-2); }
+details.donnees table { margin-top: 8px; }
+
+/* Infobulle : la valeur d'abord, le libellé ensuite */
+.infobulle {
+  position: fixed; z-index: 10; pointer-events: none;
+  background: var(--surface); color: var(--encre);
+  border: 1px solid var(--bord); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  padding: 8px 10px; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  max-width: 260px;
+}
+.infobulle .titre { color: var(--encre-2); margin-bottom: 2px; }
+.infobulle .ligne { display: flex; align-items: center; gap: 6px; }
+.infobulle .ligne strong { font-variant-numeric: tabular-nums; }
+.infobulle .cle { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
+
+@media (max-width: 600px) {
+  .carte { padding: 16px 12px; }
+  .heros .valeur { font-size: 2.6rem; }
+  /* Tableaux à barres : le nom passe au-dessus de ses barres. */
+  .defile > table { min-width: 0; }
+  .empile thead tr, .empile tbody tr {
+    display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 10px;
+  }
+  .empile th:first-child { display: none; }
+  .empile th { white-space: normal; padding-right: 0; }
+  .empile td { border-top: none; padding: 2px 0 6px; }
+  .empile td.nom, .empile tr.groupe td { grid-column: 1 / -1; width: auto; border-top: 1px solid var(--grille); padding-top: 8px; }
+  .empile tr.groupe td { border-top: none; padding-top: 14px; }
+  .chaleur td.nom { font-size: 0.85rem; }
+  .chaleur td.cellule { padding: 6px 2px; }
+  .chaleur td.nom { width: 34%; }
+}

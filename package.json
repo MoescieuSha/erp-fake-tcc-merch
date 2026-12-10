@@ -1,0 +1,12 @@
+{
+  "name": "merch-tableau-de-bord",
+  "private": true,
+  "description": "Tableau de bord du merch : site statique servi par un Worker Cloudflare",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

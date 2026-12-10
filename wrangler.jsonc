@@ -1,0 +1,10 @@
+// Worker Cloudflare sans code : il sert les fichiers statiques du dossier public/.
+// Le nom ci-dessous doit être identique au nom du Worker créé dans Cloudflare.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "merch-tableau-de-bord",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
