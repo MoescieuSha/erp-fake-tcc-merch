@@ -16,27 +16,29 @@
       <noscript>Ce tableau de bord a besoin de JavaScript.</noscript>
     </header>
 
-    <!-- 1. Les réponses du jour : une tuile = une question = un chiffre -->
-    <section class="tuiles" aria-label="L'essentiel">
-      <article class="tuile" id="t-evenement"></article>
-      <article class="tuile heros" id="t-rapporte"></article>
+    <!-- 1. Les deux questions du jour : la question en grand, la réponse en pastille.
+         Chaque question est un bouton qui déplie son détail ci-dessous. -->
+    <section class="questions" aria-label="L'essentiel">
+      <article class="question" id="q-rapporte"></article>
+      <article class="question" id="q-stock"></article>
     </section>
 
-    <!-- 2. Comprendre -->
-    <section class="grille trois">
-      <article class="carte" id="c-top"></article>
-      <article class="carte" id="c-flop"></article>
-      <article class="carte" id="c-evenements"></article>
+    <!-- 2. Détail : le merch rapporte-t-il ? -->
+    <section class="vue" id="v-rapporte" aria-label="Détail : le merch rapporte-t-il ?">
+      <article class="carte" id="c-solde"></article>
+      <div class="grille trois">
+        <article class="carte" id="c-top"></article>
+        <article class="carte" id="c-flop"></article>
+        <article class="carte" id="c-evenements"></article>
+      </div>
     </section>
 
-    <!-- 3. Agir -->
-    <section class="grille deux">
-      <article class="carte" id="c-commandes"></article>
-      <article class="carte" id="c-emporter"></article>
-    </section>
-
-    <!-- 4. Saisons -->
-    <section class="grille">
+    <!-- 3. Détail : assez de stock pour le prochain événement ? -->
+    <section class="vue" id="v-stock" aria-label="Détail : assez de stock ?" hidden>
+      <div class="grille deux">
+        <article class="carte" id="c-emporter"></article>
+        <article class="carte" id="c-commandes"></article>
+      </div>
       <article class="carte" id="c-saisons"></article>
     </section>
 

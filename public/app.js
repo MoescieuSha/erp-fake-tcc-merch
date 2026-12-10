@@ -1,5 +1,5 @@
 // Tableau de bord du merch : lit donnees.json (produit par l'ETL).
-// Hiérarchie : 1) les réponses du jour (tuiles), 2) agir, 3) comprendre, 4) prévoir.
+// Hiérarchie : deux questions en tête (réponse = pastille) ; chacune déplie son détail.
 // Aucun calcul métier ici : les chiffres viennent des vues SQL de restitution.
 // Les libellés venant des données sont insérés en texte, jamais en HTML.
 "use strict";
@@ -105,64 +105,78 @@ function entete(d) {
 }
 
 // ======================================================================
-// 1. Tuiles : deux questions, deux réponses directes
+// 1. Deux questions, deux réponses : la question en grand, la pastille juste à côté.
+// Chaque question est un bouton qui déplie son détail (une vue à la fois).
 // ======================================================================
-function tuiles(d) {
-  const ext = d.fraicheur[0].date_extraction;
+const VUES = ["rapporte", "stock"];
+const pastille = (type, texte) => h("span", { class: `pastille ${type}` }, icone(type), h("span", { class: "lecteur" }, texte));
 
-  // Prochain événement : a-t-on assez de stock ? Et quelle est la prochaine commande ?
-  const p = d.prochain_evenement[0];
-  const cmd = d.q3_reassort;
-  let commande;
-  if (cmd.length) {
-    const cle = (x) => x.commander_avant || x.date_rupture;
-    const u = [...cmd].sort((a, b) => cle(a).localeCompare(cle(b)))[0];
-    const lot = cmd.filter((x) => cle(x) === cle(u) && x.fournisseur === u.fournisseur);
-    const reste = ecart(ext, cle(u));
-    commande = h("div", { class: "sous-bloc" },
-      h("div", { class: "etiquette-bloc" }, "Prochaine commande"),
-      h("div", { class: "ligne-cmd" },
-        h("strong", null, `${u.commander_avant ? "avant le " : "manque le "}${dCourte(cle(u))}`),
-        reste < 0 ? statut("critique", "en retard") : reste <= 21 ? statut("attention", `dans ${reste} j`) : h("span", { class: "sec" }, `dans ${reste} jours`)),
-      h("div", { class: "precision" },
-        lot.length === 1 ? `${nb(u.quantite_suggeree)} × ${variante(u)}` : `${lot.length} articles`, ` · ${u.fournisseur}`));
-  } else {
-    commande = h("div", { class: "sous-bloc" }, h("div", { class: "etiquette-bloc" }, "Prochaine commande"),
-      h("div", { class: "precision" }, `rien avant le ${dCourte(d.q3_contexte[0].date_horizon)}`));
+function question(id, texte, marque, precision) {
+  remplir(`q-${id}`,
+    h("h2", null, h("button", { type: "button", "aria-expanded": "false", "aria-controls": `v-${id}`, onclick: () => ouvrir(id, true) },
+      h("span", { class: "texte" }, texte), marque, h("span", { class: "chevron", "aria-hidden": "true" }))),
+    h("div", { class: "precision" }, precision));
+}
+
+// Re-cliquer sur la question ouverte la replie : il ne reste alors que les deux réponses.
+function ouvrir(id, clic) {
+  const ouverte = VUES.find((v) => !document.getElementById(`v-${v}`).hidden);
+  const cible = clic && id === ouverte ? null : id;
+  for (const v of VUES) {
+    document.getElementById(`v-${v}`).hidden = v !== cible;
+    document.getElementById(`q-${v}`).classList.toggle("active", v === cible);
+    document.querySelector(`#q-${v} button`).setAttribute("aria-expanded", String(v === cible));
   }
-  remplir("t-evenement", titre("Prochain événement : assez de stock ?"),
-    h("div", { class: "ligne-valeur" },
-      h("div", { class: "valeur" }, p.stock_suffisant ? statut("bon", "Oui") : statut("critique", "Non")),
-      h("div", { class: "a-droite" }, h("strong", null, dJour(p.date)), h("div", { class: "sec" }, `dans ${ecart(ext, p.date)} jours`))),
-    h("div", { class: "precision" }, p.stock_suffisant
-      ? `${p.theme} · aucune variante ne manquera`
-      : `${p.theme} · ${p.variantes_en_manque} variante${p.variantes_en_manque > 1 ? "s" : ""} en manque`),
-    commande);
+  if (clic) history.replaceState(null, "", cible ? `#${cible}` : location.pathname);
+}
 
-  // Le merch rapporte-t-il ? Oui si les ventes ont dépassé les achats.
-  // Les barres comparent, mois par mois, l'argent qui rentre (ventes) et celui qui sort (achats).
-  const t = d.q1_synthese[0], m = d.q1_solde_mensuel, pv = d.q1_prevision;
-  const finPrev = pv[pv.length - 1];
-  const oui = t.solde_ht >= 0;
+function questions(d) {
+  const ext = d.fraicheur[0].date_extraction;
+  const t = d.q1_synthese[0], m = d.q1_solde_mensuel, pv = d.q1_prevision, fin = pv[pv.length - 1];
+  let depuis = null;
+  for (let i = m.length - 1; i >= 0 && m[i].solde_cumule_ht >= 0; i--) depuis = m[i].mois;
+  question("rapporte", "Le merch rapporte-t-il ?",
+    t.solde_ht >= 0 ? pastille("bon", "Oui") : pastille("attention", "Pas encore"),
+    [`${eurSigne.format(t.solde_ht)}`, depuis ? ` depuis ${mois(depuis, "long")}` : "", ` · ${eurSigne.format(fin.solde_cumule_ht)} prévus fin ${mois(fin.mois, "long")}`].join(""));
+
+  const p = d.prochain_evenement[0];
+  const date = jour(p.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  question("stock", `Assez de stock pour le ${date} ?`,
+    p.stock_suffisant ? pastille("bon", "Oui") : pastille("critique", "Non"),
+    `${p.theme} · ${dJour(p.date)}, dans ${ecart(ext, p.date)} jours` +
+      (p.stock_suffisant ? "" : ` · ${p.variantes_en_manque} variante${p.variantes_en_manque > 1 ? "s" : ""} en manque`));
+
+  const voulue = location.hash.slice(1);
+  ouvrir(VUES.includes(voulue) ? voulue : "rapporte", false);
+}
+
+// ======================================================================
+// 2. Détail de « Le merch rapporte-t-il ? »
+// ======================================================================
+// Seuil de rentabilité : mois par mois, l'argent qui rentre (ventes) et celui qui sort (achats),
+// puis la prévision jusqu'à la fin du semestre suivant.
+function solde(d) {
+  const ext = d.fraicheur[0].date_extraction;
+  const t = d.q1_synthese[0], m = d.q1_solde_mensuel, pv = d.q1_prevision, fin = pv[pv.length - 1];
   const zone = h("div", { class: "colonnes" });
   const chiffre = (cle, lib, val) => h("div", { class: "chiffre" },
     h("div", { class: "lib" }, cle ? h("span", { class: `cle-barre ${cle}` }) : null, lib), h("div", { class: "nb" }, val));
-  remplir("t-rapporte", titre("Le merch rapporte-t-il ?"),
-    h("div", { class: "ligne-valeur" },
-      h("div", { class: "valeur" }, oui ? statut("bon", "Oui") : statut("attention", "Pas encore")),
+  remplir("c-solde",
+    h("div", { class: "tete-carte" }, titre("Ventes et achats par mois", "seuil de rentabilité et prévision"),
       h("div", { class: "chiffres" },
         chiffre("s1", "Ventes", eur.format(t.ventes_ht)),
         chiffre("s2", "Achats", eur.format(t.achats_ht)),
         chiffre(null, "Écart", eurSigne.format(t.solde_ht)),
         chiffre(null, "Achats encore en stock", eur.format(t.stock_ht)),
-        chiffre(null, `Écart prévu fin ${mois(finPrev.mois)}`, eurSigne.format(finPrev.solde_cumule_ht)))),
+        chiffre(null, `Écart prévu fin ${mois(fin.mois)}`, eurSigne.format(fin.solde_cumule_ht)))),
     zone);
   colonnes(zone, m.map((x, i) => ({
     lib: mois(x.mois).replace(".", ""),
     valeurs: [x.ventes_ht, x.achats_ht],
     bulle: () => [mois(x.mois, "long") + (i === m.length - 1 && ext.slice(0, 7) === x.mois ? ` (au ${dCourte(ext)})` : ""), [
       [eur.format(x.ventes_ht), "de ventes", couleur("--serie-1")],
-      [eur.format(x.achats_ht), "d'achats", couleur("--serie-2")]]],
+      [eur.format(x.achats_ht), "d'achats", couleur("--serie-2")],
+      [eurSigne.format(x.solde_cumule_ht), "écart cumulé"]]],
   })).concat(pv.map((x) => ({
     lib: mois(x.mois).replace(".", ""), prevision: true,
     valeurs: [x.ventes_ht, x.achats_ht],
@@ -170,11 +184,11 @@ function tuiles(d) {
       [eur.format(x.ventes_ht), `de ventes (comme en ${mois(String(Number(x.mois.slice(0, 4)) - 1) + x.mois.slice(4), "long")})`, couleur("--serie-1")],
       [eur.format(x.achats_ht), "d'achats (prévision de commande)", couleur("--serie-2")],
       [eurSigne.format(x.solde_cumule_ht), "écart cumulé prévu"]]],
-  }))), ["--serie-1", "--serie-2"], { aria: `Ventes et achats par mois, puis prévision jusqu'à ${mois(finPrev.mois, "long")}` });
+  }))), ["--serie-1", "--serie-2"], { aria: `Ventes et achats par mois, puis prévision jusqu'à ${mois(fin.mois, "long")}` });
 }
 
 // ======================================================================
-// 2. Agir
+// 3. Détail de « Assez de stock ? » : quoi commander, quoi emporter
 // ======================================================================
 function commandes(d) {
   const ext = d.fraicheur[0].date_extraction;
@@ -205,9 +219,9 @@ function emporter(d) {
   const stock = new Map(d.q2_produits.map((x) => [x.modele, x.stock]));
   const lignes = d.q5_saisons.filter((x) => x.saison === p.saison && x.par_evenement > 0).sort((a, b) => b.par_evenement - a.par_evenement);
   const max = Math.max(...lignes.map((x) => x.par_evenement));
-  remplir("c-emporter", titre(`À emporter le ${dCourte(p.date)}`, `ventes d'un événement en ${p.saison.toLowerCase()}`),
+  remplir("c-emporter", titre(`Liste à emporter le ${dCourte(p.date)}`, `d'après les événements ${{ Hiver: "d'hiver", Printemps: "de printemps", "Été": "d'été", Automne: "d'automne" }[p.saison]} passés`),
     h("table", null,
-      h("thead", null, h("tr", null, h("th", null, "Produit"), h("th", null, "Ventes par événement"), h("th", { class: "n" }, "En stock"))),
+      h("thead", null, h("tr", null, h("th", null, "Produit"), h("th", null, "Ventes prévues"), h("th", { class: "n" }, "En stock"))),
       h("tbody", null, lignes.map((x) => {
         const besoin = Math.ceil(x.par_evenement), dispo = stock.get(x.modele) ?? 0;
         const tr = h("tr", null,
@@ -219,39 +233,48 @@ function emporter(d) {
       }))));
 }
 
-// ======================================================================
-// 3. Comprendre
-// ======================================================================
+// ---------- suite du détail de « Le merch rapporte-t-il ? » ----------
+// Top 5 : classés par marge totale ; la barre montre le taux de marge (part du prix de vente
+// qui reste), pour comparer la rentabilité à l'unité. Échelle fixe de 0 à 100 %.
 function topMarge(d) {
   const l = d.q2_produits.slice(0, 5);
-  const max = l[0].marge_ht;
   remplir("c-top", titre("Qui porte la marge ?", "top 5"),
-    h("table", null, h("tbody", null, l.map((x) => {
-      const tr = h("tr", null,
-        h("td", { class: "nom" }, court(x.modele)),
-        h("td", null, barre(x.marge_ht, max, eur.format(x.marge_ht))),
-        h("td", { class: "n sec" }, `${nb(x.vendus)} vendus`));
-      survol(tr, () => [x.modele, [[eur.format(x.marge_ht), "de marge", couleur("--serie-1")], [eur.format(x.stock_ht), `en stock (${nb(x.stock)})`]]]);
-      return tr;
-    }))));
+    h("table", null,
+      h("thead", null, h("tr", null, h("th", { class: "rang" }, ""), h("th", null, "Produit"), h("th", null, "Marge"), h("th", { class: "n" }, "Vendus"))),
+      h("tbody", null, l.map((x, i) => {
+        const tr = h("tr", null,
+          h("td", { class: "rang" }, nb(i + 1)),
+          h("td", { class: "nom" }, court(x.modele)),
+          h("td", null, barre(x.taux_marge, 1, pct(x.taux_marge))),
+          h("td", { class: "n" }, nb(x.vendus)));
+        survol(tr, () => [x.modele, [
+          [pct(x.taux_marge), "du prix de vente reste en marge", couleur("--serie-1")],
+          [eur2.format(x.marge_unitaire_ht), "de marge par article"],
+          [eur.format(x.marge_ht), `de marge au total (${nb(x.vendus)} vendus)`]]]);
+        return tr;
+      }))));
 }
 
+// Flop 5 : du pire au moins mauvais. Pour une association, la marge n'est pas tout :
+// ce qui compte d'abord, c'est si le produit intéresse quelqu'un. La barre montre donc les ventes.
 function flop(d) {
   const l = d.q6_flop;
-  const max = Math.max(...l.map((x) => x.ventes_par_euro));
-  remplir("c-flop", titre("Flop 5", "ventes pour 1 € d'achat"),
-    h("table", null, h("tbody", null, l.map((x) => {
-      const tr = h("tr", null,
-        h("td", { class: "nom" }, court(x.modele)),
-        h("td", null, barre(x.ventes_par_euro, max, eur2.format(x.ventes_par_euro))),
-        h("td", { class: "n sec" }, `${nb(x.vendus)} vendus`));
-      survol(tr, () => [x.modele, [
-        [eur.format(x.ventes_ht), `de ventes pour ${eur.format(x.achats_ht)} d'achats`, couleur("--serie-1")],
-        [`${nb(x.vendus)} / ${nb(x.achetes)}`, "vendus / achetés"],
-        [x.taux_marge === null ? "–" : pct(x.taux_marge), "de marge"],
-        [dLongue(x.lancement), "premier achat"]]]);
-      return tr;
-    }))));
+  const max = Math.max(...l.map((x) => x.vendus));
+  remplir("c-flop", titre("Flop 5", "du pire au moins mauvais"),
+    h("table", null,
+      h("thead", null, h("tr", null, h("th", { class: "rang" }, ""), h("th", null, "Produit"), h("th", null, "Vendus"), h("th", { class: "n" }, "Marge"))),
+      h("tbody", null, l.map((x, i) => {
+        const tr = h("tr", null,
+          h("td", { class: "rang" }, nb(i + 1)),
+          h("td", { class: "nom" }, court(x.modele)),
+          h("td", null, barre(x.vendus, max, `${nb(x.vendus)} / ${nb(x.achetes)}`)),
+          h("td", { class: "n" }, x.taux_marge === null ? "–" : pct(x.taux_marge)));
+        survol(tr, () => [x.modele, [
+          [`${nb(x.vendus)} / ${nb(x.achetes)}`, "vendus / achetés", couleur("--serie-1")],
+          [eur.format(x.ventes_ht), `de ventes pour ${eur.format(x.achats_ht)} d'achats`],
+          [dLongue(x.lancement), "premier achat"]]]);
+        return tr;
+      }))));
 }
 
 function evenements(d) {
@@ -326,34 +349,39 @@ function colonnes(zone, groupes, series, { etiquettes = false, aria = "" } = {})
   new ResizeObserver(dessiner).observe(zone);
 }
 
-// ======================================================================
-// 4. Saisons
-// ======================================================================
+// ---------- suite du détail de « Assez de stock ? » : saisons ----------
 const SAISONS = ["Hiver", "Printemps", "Été", "Automne"];
-const SEUILS = [0.5, 1, 2, 4];
-const classe = (v) => 1 + SEUILS.filter((t) => v > t).length;
 
+// Total vendu au stand par saison. Seule la saison forte de chaque produit est colorée
+// (au moins 3 ventes et au moins 90 % du meilleur score du produit) : le reste ne sert qu'à comparer.
 function saisons(d) {
   const prochaine = d.prochain_evenement[0].saison;
   const cell = new Map(d.q5_saisons.map((x) => [`${x.modele}|${x.saison}`, x]));
+  const nbEvt = Object.fromEntries(SAISONS.map((sa) => [sa, Math.max(0, ...d.q5_saisons.filter((x) => x.saison === sa).map((x) => x.nb_evenements))]));
   // Repliée par défaut : analyse de fond, pas une réponse du jour.
   remplir("c-saisons", h("details", { class: "repli" },
-    h("summary", null, titre("Que vend chaque saison ?", "articles vendus au stand par événement"),
+    h("summary", null, titre("Que vend chaque saison ?", "articles vendus au stand, total de la saison"),
       h("span", { class: "bouton" }, h("span", { class: "ouvrir" }, "Afficher"), h("span", { class: "fermer" }, "Masquer"))),
     h("table", { class: "chaleur" },
       h("thead", null, h("tr", null, h("th", null, ""),
-        SAISONS.map((sa) => h("th", { class: `s${sa === prochaine ? " prochaine" : ""}` }, sa === prochaine ? `▸ ${sa}` : sa)))),
-      h("tbody", null, d.q2_produits.map((x) => h("tr", null,
-        h("td", { class: "nom" }, court(x.modele)),
-        SAISONS.map((sa) => {
-          const c = cell.get(`${x.modele}|${sa}`);
-          if (!c) return h("td", { class: "c vide" }, "–");
-          const td = h("td", { class: `c ${c.par_evenement > 0 ? "c" + classe(c.par_evenement) : "vide"}` }, nb(c.par_evenement, Number.isInteger(c.par_evenement) ? 0 : 1));
-          survol(td, () => [`${x.modele} · ${sa}`, [[nb(c.par_evenement, 1), "par événement"], [nb(c.vendus), `vendus en ${c.nb_evenements} événements`]]]);
-          return td;
-        }))))),
-    h("div", { class: "echelle", "aria-hidden": "true" }, ["≤ 0,5", "≤ 1", "≤ 2", "≤ 4", "> 4"].map((t, i) => h("span", { class: `case c${i + 1}` }, t)),
-      h("span", null, `▸ saison du prochain événement · – : pas encore lancé`))));
+        SAISONS.map((sa) => h("th", { class: `s${sa === prochaine ? " prochaine" : ""}` },
+          sa === prochaine ? `▸ ${sa}` : sa, h("span", { class: "sec" }, ` (${nbEvt[sa]} év.)`))))),
+      h("tbody", null, d.q2_produits.map((x) => {
+        const vals = SAISONS.map((sa) => cell.get(`${x.modele}|${sa}`)?.vendus ?? 0);
+        const pic = Math.max(...vals);
+        return h("tr", null,
+          h("td", { class: "nom" }, court(x.modele)),
+          SAISONS.map((sa) => {
+            const c = cell.get(`${x.modele}|${sa}`);
+            if (!c) return h("td", { class: "c vide" }, "–");
+            const fort = c.vendus >= 3 && c.vendus >= 0.9 * pic;
+            const td = h("td", { class: `c${fort ? " fort" : c.vendus ? "" : " vide"}` }, nb(c.vendus));
+            survol(td, () => [`${x.modele} · ${sa}`, [[nb(c.vendus), `vendus au stand en ${c.nb_evenements} événements`]]]);
+            return td;
+          }));
+      }))),
+    h("div", { class: "echelle", "aria-hidden": "true" }, h("span", { class: "case fort" }, "12"),
+      h("span", null, " saison forte du produit · ▸ saison du prochain événement · – : pas encore lancé · ventes en ligne non comptées"))));
 }
 
 // ======================================================================
@@ -365,11 +393,12 @@ function methode(d) {
     "Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs comptabilisées.",
     "Le merch rapporte-t-il : oui dès que les ventes dépassent les achats depuis le premier achat. Achats encore en stock : valeur au coût d'achat du stock relevé dans Odoo.",
     "Prévisions (barres pâles en pointillé) : ventes du même mois l'an passé ; achats = prévision de commande au coût d'achat moyen ; marge d'un événement programmé = celle de l'événement du même mois l'an passé. Un produit lancé en cours d'année n'est compté qu'à partir de son lancement.",
-    "Prochain événement, assez de stock : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
+    "Assez de stock pour le prochain événement : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
     `Prévision de commande : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
     "Limite : l'ERP n'enregistre que les ventes réalisées. Un client reparti sans sa taille ne laisse aucune trace : les tailles en rupture sont sous-estimées.",
-    "Flop 5 : ventes HT divisées par les achats HT du produit (moins de 1 € : achat pas encore remboursé). Un produit récent a eu moins de temps pour se vendre.",
-    "À emporter : ventes moyennes au stand des événements de la même saison, arrondies au-dessus.",
+    "Top 5 : classé par marge totale ; marge en % = part du prix de vente HT qui reste une fois l'article payé. Flop 5 : classé du pire au moins mauvais selon les ventes HT pour 1 € d'achat (peu de ventes, peu de marge ou trop acheté) ; « vendus / achetés » montre l'intérêt réel. Un produit récent a eu moins de temps pour se vendre.",
+    "Saisons : total vendu au stand par saison (2 ou 3 événements selon la saison, indiqué en tête de colonne). Seule la saison forte de chaque produit est colorée.",
+    "Liste à emporter : ventes moyennes au stand des événements de la même saison, arrondies au-dessus.",
     "Événements : présence comptée par l'association (source hors Odoo). Un acheteur = une facture du stand.",
     "Chaîne : Odoo → exports xlsx → ETL Python et DuckDB → vues SQL (une par question) → ce tableau de bord.",
   ];
@@ -379,5 +408,5 @@ function methode(d) {
 // ---------- chargement ----------
 fetch("donnees.json", { cache: "no-store" })
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => { entete(d); tuiles(d); commandes(d); emporter(d); topMarge(d); flop(d); evenements(d); saisons(d); methode(d); })
+  .then((d) => { entete(d); questions(d); solde(d); commandes(d); emporter(d); topMarge(d); flop(d); evenements(d); saisons(d); methode(d); })
   .catch((err) => { document.getElementById("etat").textContent = `Impossible de charger les données (${err.message}).`; console.error(err); });
