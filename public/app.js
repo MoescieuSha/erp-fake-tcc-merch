@@ -141,7 +141,8 @@ function tuiles(d) {
 
   // Le merch rapporte-t-il ? Oui si les ventes ont dépassé les achats.
   // Les barres comparent, mois par mois, l'argent qui rentre (ventes) et celui qui sort (achats).
-  const t = d.q1_synthese[0], m = d.q1_solde_mensuel;
+  const t = d.q1_synthese[0], m = d.q1_solde_mensuel, pv = d.q1_prevision;
+  const finPrev = pv[pv.length - 1];
   const oui = t.solde_ht >= 0;
   const zone = h("div", { class: "colonnes" });
   const chiffre = (cle, lib, val) => h("div", { class: "chiffre" },
@@ -153,7 +154,8 @@ function tuiles(d) {
         chiffre("s1", "Ventes", eur.format(t.ventes_ht)),
         chiffre("s2", "Achats", eur.format(t.achats_ht)),
         chiffre(null, "Écart", eurSigne.format(t.solde_ht)),
-        chiffre(null, "Achats encore en stock", eur.format(t.stock_ht)))),
+        chiffre(null, "Achats encore en stock", eur.format(t.stock_ht)),
+        chiffre(null, `Écart prévu fin ${mois(finPrev.mois)}`, eurSigne.format(finPrev.solde_cumule_ht)))),
     zone);
   colonnes(zone, m.map((x, i) => ({
     lib: mois(x.mois).replace(".", ""),
@@ -161,7 +163,14 @@ function tuiles(d) {
     bulle: () => [mois(x.mois, "long") + (i === m.length - 1 && ext.slice(0, 7) === x.mois ? ` (au ${dCourte(ext)})` : ""), [
       [eur.format(x.ventes_ht), "de ventes", couleur("--serie-1")],
       [eur.format(x.achats_ht), "d'achats", couleur("--serie-2")]]],
-  })), ["--serie-1", "--serie-2"], { aria: "Ventes et achats par mois" });
+  })).concat(pv.map((x) => ({
+    lib: mois(x.mois).replace(".", ""), prevision: true,
+    valeurs: [x.ventes_ht, x.achats_ht],
+    bulle: () => [`${mois(x.mois, "long")} · prévision`, [
+      [eur.format(x.ventes_ht), `de ventes (comme en ${mois(String(Number(x.mois.slice(0, 4)) - 1) + x.mois.slice(4), "long")})`, couleur("--serie-1")],
+      [eur.format(x.achats_ht), "d'achats (prévision de commande)", couleur("--serie-2")],
+      [eurSigne.format(x.solde_cumule_ht), "écart cumulé prévu"]]],
+  }))), ["--serie-1", "--serie-2"], { aria: `Ventes et achats par mois, puis prévision jusqu'à ${mois(finPrev.mois, "long")}` });
 }
 
 // ======================================================================
@@ -246,26 +255,36 @@ function flop(d) {
 }
 
 function evenements(d) {
-  const e = d.q4_evenements;
+  const e = d.q4_evenements, pv = d.q4_prevision.filter((x) => x.marge_prevue_ht !== null);
   const zone = h("div", { class: "colonnes" });
-  remplir("c-evenements", titre("Combien rapporte chaque événement ?", "marge du stand"), zone);
+  const total = pv.reduce((a, x) => a + x.marge_prevue_ht, 0);
+  remplir("c-evenements", titre("Combien rapporte chaque événement ?", pv.length
+    ? `marge du stand · ${pv.length} prochains : ≈ ${eur.format(total)} prévus` : "marge du stand"), zone);
   colonnes(zone, e.map((x) => ({
     lib: jour(x.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
     valeurs: [x.marge_ht],
     bulle: () => [`${dLongue(x.date)} · ${x.theme}`, [
       [eur.format(x.marge_ht), "de marge", couleur("--serie-1")],
       [`${nb(x.acheteurs)} / ${nb(x.presents)}`, "acheteurs / présents"]]],
-  })), ["--serie-1"], { etiquettes: true, aria: "Marge du stand par événement" });
+  })).concat(pv.map((x) => ({
+    lib: jour(x.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""), prevision: true,
+    valeurs: [x.marge_prevue_ht],
+    bulle: () => [`${dLongue(x.date)} · ${x.theme}`, [
+      [eur.format(x.marge_prevue_ht), "de marge prévue", couleur("--serie-1")],
+      [x.theme_ref, "événement du même mois l'an passé"]]],
+  }))), ["--serie-1"], { etiquettes: true, aria: "Marge du stand par événement, puis prévision des événements programmés" });
 }
 
 // Colonnes groupées : un groupe par catégorie, une colonne par série, un seul axe.
+// Les groupes marqués « prevision » sont dessinés pâles et bordés, après un séparateur étiqueté.
 const pasRond = (vmax, n) => {
   const brut = vmax / n, p = 10 ** Math.floor(Math.log10(brut));
   return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= brut);
 };
 function colonnes(zone, groupes, series, { etiquettes = false, aria = "" } = {}) {
   const dessiner = () => {
-    const W = Math.max(260, zone.clientWidth), H = 150, g = 40, b = 18, hh = etiquettes ? 16 : 6;
+    const iPrev = groupes.findIndex((x) => x.prevision);
+    const W = Math.max(260, zone.clientWidth), H = 150, g = 40, b = 18, hh = etiquettes || iPrev >= 0 ? 18 : 6;
     if (zone.dataset.l === String(W)) return;
     zone.dataset.l = W;
     const vmax = Math.max(...groupes.flatMap((x) => x.valeurs));
@@ -285,7 +304,10 @@ function colonnes(zone, groupes, series, { etiquettes = false, aria = "" } = {})
         if (v <= 0) return;
         const x0 = cx - total / 2 + k * (larg + 2), y0 = y(v), y1 = y(0);
         const r = Math.min(4, (y1 - y0) / 2, larg / 2);
-        svg.append(s("path", { d: `M${x0},${y1}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + larg - r}Q${x0 + larg},${y0} ${x0 + larg},${y0 + r}V${y1}Z`, fill: couleur(series[k]) }));
+        const d = `M${x0},${y1}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + larg - r}Q${x0 + larg},${y0} ${x0 + larg},${y0 + r}V${y1}Z`;
+        svg.append(x.prevision
+          ? s("path", { d, fill: couleur(series[k]), "fill-opacity": 0.3, stroke: couleur(series[k]), "stroke-width": 1, "stroke-dasharray": "3 2" })
+          : s("path", { d, fill: couleur(series[k]) }));
         if (etiquettes) svg.append(s("text", { x: x0 + larg / 2, y: y0 - 4, "text-anchor": "middle", class: "etiquette" }, nb(v)));
       });
       if (pas >= 30 || i % 2 === 0) svg.append(s("text", { x: cx, y: H - 3, "text-anchor": "middle", class: "graduation" }, x.lib));
@@ -293,6 +315,11 @@ function colonnes(zone, groupes, series, { etiquettes = false, aria = "" } = {})
       svg.append(cible);
       survol(cible, x.bulle);
     });
+    if (iPrev >= 0) {
+      const xs = g + pas * iPrev;
+      svg.append(s("line", { x1: xs, x2: xs, y1: 2, y2: y(0), stroke: couleur("--encre-2"), "stroke-width": 1, "stroke-dasharray": "3 3", "shape-rendering": "crispEdges" }),
+        s("text", { x: xs + 5, y: 11, class: "graduation" }, "prévision →"));
+    }
     zone.replaceChildren(svg);
   };
   dessiner();
@@ -337,6 +364,7 @@ function methode(d) {
   const notes = [
     "Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs comptabilisées.",
     "Le merch rapporte-t-il : oui dès que les ventes dépassent les achats depuis le premier achat. Achats encore en stock : valeur au coût d'achat du stock relevé dans Odoo.",
+    "Prévisions (barres pâles en pointillé) : ventes du même mois l'an passé ; achats = prévision de commande au coût d'achat moyen ; marge d'un événement programmé = celle de l'événement du même mois l'an passé. Un produit lancé en cours d'année n'est compté qu'à partir de son lancement.",
     "Prochain événement, assez de stock : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
     `Prévision de commande : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
     "Limite : l'ERP n'enregistre que les ventes réalisées. Un client reparti sans sa taille ne laisse aucune trace : les tailles en rupture sont sous-estimées.",

@@ -38,9 +38,16 @@
 
 * { box-sizing: border-box; }
 /* Tout ce qui est hors du conteneur (marges et bas de page) : tapisserie d'émojis standard */
-html { min-height: 100%; background: #f9f9f9 url("tapisserie.svg") repeat; background-size: 1200px 1200px; }
+/* Fond orange (orange de la palette à 50 % d'opacité sur le fond de page), émojis par-dessus */
+html {
+  --fond-page: #f9f9f9; --orange-tapisserie: rgb(244 114 48 / 0.5);
+  min-height: 100%;
+  background: url("tapisserie.svg") 0 0 / 1200px 1200px repeat,
+              linear-gradient(var(--orange-tapisserie), var(--orange-tapisserie)),
+              var(--fond-page);
+}
 body { margin: 0; }
-@media (prefers-color-scheme: dark) { html { background-color: #0b0b0b; } }
+@media (prefers-color-scheme: dark) { html { --fond-page: #0b0b0b; --orange-tapisserie: rgb(231 102 36 / 0.5); } }
 
 .viz-root {
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -67,7 +74,8 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .tuiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; margin-bottom: 12px; }
 .grille { display: grid; gap: 12px; margin-bottom: 12px; }
 .grille.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.grille.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Top 5 et flop 5 se partagent la moitié ; les événements (avec prévision) prennent l'autre */
+.grille.trois { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
 
 .tuile, .carte {
   background: var(--surface);
