@@ -139,86 +139,29 @@ function tuiles(d) {
       : `${p.theme} · ${p.variantes_en_manque} variante${p.variantes_en_manque > 1 ? "s" : ""} en manque`),
     commande);
 
-  // Le merch rapporte-t-il ? Réponse directe, puis les deux courbes.
+  // Le merch rapporte-t-il ? Oui si les ventes ont dépassé les achats.
+  // Les barres comparent, mois par mois, l'argent qui rentre (ventes) et celui qui sort (achats).
   const t = d.q1_synthese[0], m = d.q1_solde_mensuel;
-  let depuis = null;
-  for (let i = m.length - 1; i >= 0 && m[i].solde_cumule_ht >= 0; i--) depuis = m[i].mois;
   const oui = t.solde_ht >= 0;
-  const zone = h("div", { class: "graphique" });
+  const zone = h("div", { class: "colonnes" });
+  const chiffre = (cle, lib, val) => h("div", { class: "chiffre" },
+    h("div", { class: "lib" }, cle ? h("span", { class: `cle-barre ${cle}` }) : null, lib), h("div", { class: "nb" }, val));
   remplir("t-rapporte", titre("Le merch rapporte-t-il ?"),
     h("div", { class: "ligne-valeur" },
       h("div", { class: "valeur" }, oui ? statut("bon", "Oui") : statut("attention", "Pas encore")),
-      h("div", { class: "precision" }, oui
-        ? `depuis ${mois(depuis, "long")} : les ventes ont remboursé les achats (${eurSigne.format(t.solde_ht)})`
-        : `il manque ${eur.format(-t.solde_ht)} de ventes pour rembourser les achats`)),
-    zone,
-    h("div", { class: "legende" },
-      h("span", null, h("span", { class: "cle-ligne s1" }), "Ventes − achats, cumulés"),
-      h("span", null, h("span", { class: "cle-ligne s2" }), "Argent immobilisé en stock")));
-  const dessiner = () => deuxCourbes(zone, m, ext);
-  dessiner();
-  new ResizeObserver(dessiner).observe(zone);
-}
-
-// Deux courbes, un seul axe (même unité, euros) : l'écart entre elles se lit directement.
-function deuxCourbes(zone, m, ext) {
-  const W = Math.max(280, zone.clientWidth), H = 150;
-  if (zone.dataset.l === String(W)) return;
-  zone.dataset.l = W;
-  const g = 44, dr = 70, hh = 8, b = 18;
-  const series = [
-    { cle: "solde_cumule_ht", nom: "ventes − achats", c: couleur("--serie-1"), f: eurSigne },
-    { cle: "stock_ht", nom: "en stock", c: couleur("--serie-2"), f: eur }];
-  const tout = m.flatMap((x) => [x.solde_cumule_ht, x.stock_ht]);
-  const pas = 1000;
-  const lo = Math.floor(Math.min(0, ...tout) / pas) * pas, hi = Math.ceil(Math.max(0, ...tout) / pas) * pas;
-  const x = (i) => g + (i * (W - g - dr)) / (m.length - 1);
-  const y = (v) => hh + ((hi - v) / (hi - lo)) * (H - hh - b);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, tabindex: "0", role: "img",
-    "aria-label": `De ${mois(m[0].mois, "long")} à ${mois(m[m.length - 1].mois, "long")} : ventes moins achats de ${eur.format(m[0].solde_cumule_ht)} à ${eur.format(m[m.length - 1].solde_cumule_ht)}, stock de ${eur.format(m[0].stock_ht)} à ${eur.format(m[m.length - 1].stock_ht)}.` });
-  for (let t = lo; t <= hi; t += pas) {
-    svg.append(s("line", { x1: g, x2: W - dr, y1: y(t), y2: y(t), stroke: couleur(t === 0 ? "--axe" : "--grille"), "stroke-width": 1, "shape-rendering": "crispEdges" }),
-      s("text", { x: g - 6, y: y(t) + 4, "text-anchor": "end", class: "graduation" }, nb(t)));
-  }
-  m.forEach((mm, i) => {
-    if (i % 2 === 0 || i === m.length - 1) svg.append(s("text", { x: x(i), y: H - 3, "text-anchor": "middle", class: "graduation" }, mois(mm.mois).replace(".", "")));
-  });
-  const n = m.length - 1;
-  for (const se of series) {
-    svg.append(s("path", { d: m.map((mm, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(mm[se.cle]).toFixed(1)}`).join(""), fill: "none", stroke: se.c, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
-      s("circle", { cx: x(n), cy: y(m[n][se.cle]), r: 4, fill: se.c, stroke: couleur("--surface"), "stroke-width": 2 }),
-      s("text", { x: x(n) + 8, y: y(m[n][se.cle]) + 4, class: "etiquette" }, se.f.format(m[n][se.cle])));
-  }
-  // Réticule : se cale sur le mois le plus proche, donne les deux valeurs.
-  const ret = s("line", { y1: hh, y2: H - b, stroke: couleur("--axe"), "stroke-width": 1, visibility: "hidden" });
-  const zoneSurvol = s("rect", { x: g, y: 0, width: W - g - dr, height: H, fill: "transparent" });
-  svg.append(ret, zoneSurvol);
-  let cur = n;
-  const afficher = (i, evt) => {
-    cur = i;
-    ret.setAttribute("x1", x(i)); ret.setAttribute("x2", x(i)); ret.setAttribute("visibility", "visible");
-    const mm = m[i];
-    const partiel = i === n && ext.slice(0, 7) === mm.mois ? ` (au ${dCourte(ext)})` : "";
-    montrer(evt, mois(mm.mois, "long") + partiel, [
-      [eurSigne.format(mm.solde_cumule_ht), "ventes − achats, cumulés", series[0].c],
-      [eur.format(mm.stock_ht), "en stock", series[1].c],
-      [eur.format(mm.solde_cumule_ht + mm.stock_ht), "marge cumulée (somme des deux)"]]);
-  };
-  const masquer = () => { ret.setAttribute("visibility", "hidden"); cacher(); };
-  zoneSurvol.addEventListener("pointermove", (e) => {
-    const r = svg.getBoundingClientRect();
-    const px = ((e.clientX - r.left) / r.width) * W;
-    afficher(Math.max(0, Math.min(n, Math.round(((px - g) / (W - g - dr)) * n))), e);
-  });
-  zoneSurvol.addEventListener("pointerleave", masquer);
-  svg.addEventListener("focus", (e) => afficher(cur, e));
-  svg.addEventListener("blur", masquer);
-  svg.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    e.preventDefault();
-    afficher(Math.max(0, Math.min(n, cur + (e.key === "ArrowRight" ? 1 : -1))), { currentTarget: svg, type: "key" });
-  });
-  zone.replaceChildren(svg);
+      h("div", { class: "chiffres" },
+        chiffre("s1", "Ventes", eur.format(t.ventes_ht)),
+        chiffre("s2", "Achats", eur.format(t.achats_ht)),
+        chiffre(null, "Écart", eurSigne.format(t.solde_ht)),
+        chiffre(null, "Achats encore en stock", eur.format(t.stock_ht)))),
+    zone);
+  colonnes(zone, m.map((x, i) => ({
+    lib: mois(x.mois).replace(".", ""),
+    valeurs: [x.ventes_ht, x.achats_ht],
+    bulle: () => [mois(x.mois, "long") + (i === m.length - 1 && ext.slice(0, 7) === x.mois ? ` (au ${dCourte(ext)})` : ""), [
+      [eur.format(x.ventes_ht), "de ventes", couleur("--serie-1")],
+      [eur.format(x.achats_ht), "d'achats", couleur("--serie-2")]]],
+  })), ["--serie-1", "--serie-2"], { aria: "Ventes et achats par mois" });
 }
 
 // ======================================================================
@@ -228,8 +171,8 @@ function commandes(d) {
   const ext = d.fraicheur[0].date_extraction;
   const l = [...d.q3_reassort].sort((a, b) => (a.commander_avant || a.date_rupture).localeCompare(b.commander_avant || b.date_rupture));
   const horizon = d.q3_contexte[0].date_horizon;
-  if (!l.length) { remplir("c-commandes", titre("À commander", `rien d'ici le ${dCourte(horizon)}`)); return; }
-  remplir("c-commandes", titre("À commander", `d'ici le ${dCourte(horizon)}`),
+  if (!l.length) { remplir("c-commandes", titre("Prévision de commande", `rien d'ici le ${dCourte(horizon)}`)); return; }
+  remplir("c-commandes", titre("Prévision de commande", `d'ici le ${dCourte(horizon)}`),
     h("table", null,
       h("thead", null, h("tr", null, h("th", null, "Avant le"), h("th", null, "Article"), h("th", { class: "n" }, "Qté"), h("th", { class: "masquable" }, "Fournisseur"))),
       h("tbody", null, l.map((x) => {
@@ -252,7 +195,6 @@ function emporter(d) {
   const p = d.prochain_evenement[0];
   const stock = new Map(d.q2_produits.map((x) => [x.modele, x.stock]));
   const lignes = d.q5_saisons.filter((x) => x.saison === p.saison && x.par_evenement > 0).sort((a, b) => b.par_evenement - a.par_evenement);
-  const sansRef = d.q2_produits.filter((x) => !d.q5_saisons.some((y) => y.modele === x.modele && y.saison === p.saison)).map((x) => court(x.modele));
   const max = Math.max(...lignes.map((x) => x.par_evenement));
   remplir("c-emporter", titre(`À emporter le ${dCourte(p.date)}`, `ventes d'un événement en ${p.saison.toLowerCase()}`),
     h("table", null,
@@ -265,8 +207,7 @@ function emporter(d) {
           h("td", { class: "n" }, dispo < besoin ? statut("attention", nb(dispo)) : h("span", { class: "sec" }, nb(dispo))));
         survol(tr, () => [x.modele, [[nb(x.par_evenement, 1), "vendus par événement"], [nb(x.vendus), `vendus en ${x.nb_evenements} événements`]]]);
         return tr;
-      }))),
-    sansRef.length ? h("div", { class: "legende-repere" }, `Pas encore vendus à cette saison : ${sansRef.join(", ")}`) : null);
+      }))));
 }
 
 // ======================================================================
@@ -306,40 +247,52 @@ function flop(d) {
 
 function evenements(d) {
   const e = d.q4_evenements;
-  const moy = e.reduce((a, x) => a + x.marge_ht, 0) / e.length;
-  const meilleurs = new Set([...e].sort((a, b) => b.marge_ht - a.marge_ht).slice(0, 2).map((x) => x.code_evenement));
   const zone = h("div", { class: "colonnes" });
-  remplir("c-evenements", titre("Quels événements rapportent ?", "marge du stand"), zone,
-    h("div", { class: "legende-repere" }, "En tête : ",
-      e.filter((x) => meilleurs.has(x.code_evenement)).map((x) => `${x.theme} (${dCourte(x.date)})`).join(", ")));
+  remplir("c-evenements", titre("Combien rapporte chaque événement ?", "marge du stand"), zone);
+  colonnes(zone, e.map((x) => ({
+    lib: jour(x.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
+    valeurs: [x.marge_ht],
+    bulle: () => [`${dLongue(x.date)} · ${x.theme}`, [
+      [eur.format(x.marge_ht), "de marge", couleur("--serie-1")],
+      [`${nb(x.acheteurs)} / ${nb(x.presents)}`, "acheteurs / présents"]]],
+  })), ["--serie-1"], { etiquettes: true, aria: "Marge du stand par événement" });
+}
+
+// Colonnes groupées : un groupe par catégorie, une colonne par série, un seul axe.
+const pasRond = (vmax, n) => {
+  const brut = vmax / n, p = 10 ** Math.floor(Math.log10(brut));
+  return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= brut);
+};
+function colonnes(zone, groupes, series, { etiquettes = false, aria = "" } = {}) {
   const dessiner = () => {
-    const W = Math.max(260, zone.clientWidth), H = 150, g = 30, b = 18, hh = 16, dr = 58;
+    const W = Math.max(260, zone.clientWidth), H = 150, g = 40, b = 18, hh = etiquettes ? 16 : 6;
     if (zone.dataset.l === String(W)) return;
     zone.dataset.l = W;
-    const max = Math.ceil(Math.max(...e.map((x) => x.marge_ht)) / 100) * 100;
+    const vmax = Math.max(...groupes.flatMap((x) => x.valeurs));
+    const pt = pasRond(vmax, 3), max = Math.ceil(vmax / pt) * pt;
     const y = (v) => hh + ((max - v) / max) * (H - hh - b);
-    const pas = (W - g - dr) / e.length, larg = Math.min(24, pas * 0.6);
-    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Marge du stand par événement, moyenne ${eur.format(moy)}` });
-    for (let t = 0; t <= max; t += 100) {
-      svg.append(s("line", { x1: g, x2: W - dr, y1: y(t), y2: y(t), stroke: couleur(t ? "--grille" : "--axe"), "stroke-width": 1, "shape-rendering": "crispEdges" }),
+    const pas = (W - g) / groupes.length;
+    const larg = Math.min(series.length > 1 ? 14 : 24, (pas * 0.7 - (series.length - 1) * 2) / series.length);
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": aria });
+    for (let t = 0; t <= max; t += pt) {
+      svg.append(s("line", { x1: g, x2: W, y1: y(t), y2: y(t), stroke: couleur(t ? "--grille" : "--axe"), "stroke-width": 1, "shape-rendering": "crispEdges" }),
         s("text", { x: g - 6, y: y(t) + 4, "text-anchor": "end", class: "graduation" }, nb(t)));
     }
-    e.forEach((x, i) => {
-      const cx = g + pas * i + pas / 2, haut = meilleurs.has(x.code_evenement);
-      const r = Math.min(4, (y(0) - y(x.marge_ht)) / 2);
-      const x0 = cx - larg / 2, y0 = y(x.marge_ht), y1 = y(0);
-      const chemin = `M${x0},${y1}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + larg - r}Q${x0 + larg},${y0} ${x0 + larg},${y0 + r}V${y1}Z`;
-      const col = s("path", { d: chemin, fill: couleur(haut ? "--serie-1" : "--discret") });
-      const cible = s("rect", { x: cx - pas / 2, y: hh, width: pas, height: H - hh - b, fill: "transparent" });
-      svg.append(col, cible, s("text", { x: cx, y: H - 4, "text-anchor": "middle", class: "graduation" }, jour(x.date).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")));
-      if (haut) svg.append(s("text", { x: cx, y: y0 - 4, "text-anchor": "middle", class: "etiquette" }, eur.format(x.marge_ht)));
-      survol(cible, () => [`${dLongue(x.date)} · ${x.theme}`, [
-        [eur.format(x.marge_ht), "de marge", couleur(haut ? "--serie-1" : "--discret")],
-        [`${nb(x.acheteurs)} / ${nb(x.presents)}`, "acheteurs / présents"]]]);
+    groupes.forEach((x, i) => {
+      const cx = g + pas * i + pas / 2;
+      const total = series.length * larg + (series.length - 1) * 2;
+      x.valeurs.forEach((v, k) => {
+        if (v <= 0) return;
+        const x0 = cx - total / 2 + k * (larg + 2), y0 = y(v), y1 = y(0);
+        const r = Math.min(4, (y1 - y0) / 2, larg / 2);
+        svg.append(s("path", { d: `M${x0},${y1}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + larg - r}Q${x0 + larg},${y0} ${x0 + larg},${y0 + r}V${y1}Z`, fill: couleur(series[k]) }));
+        if (etiquettes) svg.append(s("text", { x: x0 + larg / 2, y: y0 - 4, "text-anchor": "middle", class: "etiquette" }, nb(v)));
+      });
+      if (pas >= 30 || i % 2 === 0) svg.append(s("text", { x: cx, y: H - 3, "text-anchor": "middle", class: "graduation" }, x.lib));
+      const cible = s("rect", { x: cx - pas / 2, y: 0, width: pas, height: H - b, fill: "transparent" });
+      svg.append(cible);
+      survol(cible, x.bulle);
     });
-    const ym = y(moy);
-    svg.append(s("line", { x1: g, x2: W - dr, y1: ym, y2: ym, stroke: couleur("--encre-2"), "stroke-width": 1, "shape-rendering": "crispEdges" }),
-      s("text", { x: W - dr + 4, y: ym + 4, class: "graduation" }, `moy. ${eur.format(moy)}`));
     zone.replaceChildren(svg);
   };
   dessiner();
@@ -383,9 +336,9 @@ function methode(d) {
   const ref = d.fraicheur[0].date_extraction.slice(0, 4);
   const notes = [
     "Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs comptabilisées.",
-    "Le merch rapporte-t-il : oui dès que les ventes cumulées dépassent les achats cumulés. Stock de chaque fin de mois reconstitué par les mouvements (achats moins ventes) au coût d'achat moyen, et rapproché du stock relevé dans Odoo. La somme des deux courbes est la marge cumulée.",
+    "Le merch rapporte-t-il : oui dès que les ventes dépassent les achats depuis le premier achat. Achats encore en stock : valeur au coût d'achat du stock relevé dans Odoo.",
     "Prochain événement, assez de stock : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
-    `À commander : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
+    `Prévision de commande : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
     "Limite : l'ERP n'enregistre que les ventes réalisées. Un client reparti sans sa taille ne laisse aucune trace : les tailles en rupture sont sous-estimées.",
     "Flop 5 : ventes HT divisées par les achats HT du produit (moins de 1 € : achat pas encore remboursé). Un produit récent a eu moins de temps pour se vendre.",
     "À emporter : ventes moyennes au stand des événements de la même saison, arrondies au-dessus.",

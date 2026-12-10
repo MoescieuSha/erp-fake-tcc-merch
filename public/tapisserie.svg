@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+  <!-- Motif de fond des marges : émojis Unicode standard (chope, pizza, CD-ROM, ordinateurs). -->
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif" font-size="44" opacity="0.16" text-anchor="middle" dominant-baseline="central">
+    <text transform="translate(50 50) rotate(-14)">🍺</text>
+    <text transform="translate(200 40) rotate(10)">🍕</text>
+    <text transform="translate(125 125) rotate(-6)">💿</text>
+    <text transform="translate(265 135) rotate(12)">💻</text>
+    <text transform="translate(45 195) rotate(8)">🖥️</text>
+    <text transform="translate(190 210) rotate(-12)">🍺</text>
+    <text transform="translate(110 270) rotate(14)">🍕</text>
+    <text transform="translate(260 275) rotate(-8)">💿</text>
+  </g>
+</svg>
