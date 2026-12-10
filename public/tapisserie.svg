@@ -1,13 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-  <!-- Motif de fond des marges : émojis Unicode standard (chope, pizza, CD-ROM, ordinateurs). -->
-  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif" font-size="44" opacity="0.16" text-anchor="middle" dominant-baseline="central">
-    <text transform="translate(50 50) rotate(-14)">🍺</text>
-    <text transform="translate(200 40) rotate(10)">🍕</text>
-    <text transform="translate(125 125) rotate(-6)">💿</text>
-    <text transform="translate(265 135) rotate(12)">💻</text>
-    <text transform="translate(45 195) rotate(8)">🖥️</text>
-    <text transform="translate(190 210) rotate(-12)">🍺</text>
-    <text transform="translate(110 270) rotate(14)">🍕</text>
-    <text transform="translate(260 275) rotate(-8)">💿</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <!-- Motif de fond hors du tableau de bord : émojis Unicode standard (chope, pizza, CD-ROM, ordinateurs).
+       Généré avec des positions et rotations aléatoires (graine fixe). -->
+  <g font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif" font-size="88" opacity="0.24" text-anchor="middle" dominant-baseline="central">
+    <text transform="translate(117 94) rotate(-11)">🍺</text>
+    <text transform="translate(285 108) rotate(17)">💿</text>
+    <text transform="translate(497 84) rotate(33)">🖥️</text>
+    <text transform="translate(680 72) rotate(-42)">💻</text>
+    <text transform="translate(908 125) rotate(-3)">🍺</text>
+    <text transform="translate(1072 125) rotate(-41)">🖥️</text>
+    <text transform="translate(192 299) rotate(-8)">💻</text>
+    <text transform="translate(423 313) rotate(-21)">🍕</text>
+    <text transform="translate(591 314) rotate(-43)">🍺</text>
+    <text transform="translate(807 285) rotate(-2)">🍕</text>
+    <text transform="translate(976 296) rotate(23)">💿</text>
+    <text transform="translate(1175 292) rotate(-12)">🍕</text>
+    <text transform="translate(-25 292) rotate(-12)">🍕</text>
+    <text transform="translate(121 486) rotate(-23)">🖥️</text>
+    <text transform="translate(274 517) rotate(4)">💻</text>
+    <text transform="translate(495 483) rotate(-20)">🖥️</text>
+    <text transform="translate(705 521) rotate(11)">💻</text>
+    <text transform="translate(914 504) rotate(42)">🖥️</text>
+    <text transform="translate(1100 517) rotate(-25)">🍺</text>
+    <text transform="translate(175 723) rotate(-44)">🍺</text>
+    <text transform="translate(423 715) rotate(-40)">💿</text>
+    <text transform="translate(614 694) rotate(29)">🍺</text>
+    <text transform="translate(787 683) rotate(37)">💿</text>
+    <text transform="translate(977 697) rotate(-9)">💻</text>
+    <text transform="translate(1188 706) rotate(-42)">💿</text>
+    <text transform="translate(-12 706) rotate(-42)">💿</text>
+    <text transform="translate(86 876) rotate(40)">🖥️</text>
+    <text transform="translate(280 882) rotate(-18)">🍕</text>
+    <text transform="translate(502 875) rotate(-31)">💻</text>
+    <text transform="translate(719 894) rotate(3)">🍕</text>
+    <text transform="translate(892 901) rotate(-24)">🍺</text>
+    <text transform="translate(1096 916) rotate(31)">💻</text>
+    <text transform="translate(211 1110) rotate(22)">💻</text>
+    <text transform="translate(399 1123) rotate(-28)">🖥️</text>
+    <text transform="translate(608 1119) rotate(40)">🍺</text>
+    <text transform="translate(790 1103) rotate(-23)">💿</text>
+    <text transform="translate(1021 1127) rotate(35)">🖥️</text>
+    <text transform="translate(1183 1090) rotate(-37)">💿</text>
+    <text transform="translate(-17 1090) rotate(-37)">💿</text>
   </g>
 </svg>

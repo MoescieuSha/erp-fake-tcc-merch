@@ -37,8 +37,8 @@
 }
 
 * { box-sizing: border-box; }
-/* Marges de part et d'autre du conteneur : tapisserie d'émojis standard */
-html { background: #f9f9f9 url("tapisserie.svg") repeat; background-size: 300px 300px; }
+/* Tout ce qui est hors du conteneur (marges et bas de page) : tapisserie d'émojis standard */
+html { min-height: 100%; background: #f9f9f9 url("tapisserie.svg") repeat; background-size: 1200px 1200px; }
 body { margin: 0; }
 @media (prefers-color-scheme: dark) { html { background-color: #0b0b0b; } }
 
@@ -47,7 +47,6 @@ body { margin: 0; }
   color: var(--encre);
   background: var(--plan);
   max-width: 1440px;
-  min-height: 100vh;
   margin: 0 auto;
   padding: 14px 16px 24px;
 }
