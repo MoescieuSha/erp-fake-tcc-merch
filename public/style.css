@@ -1,4 +1,4 @@
-/* Rôles de couleur : définis une fois, clair et sombre (palette validée). */
+/* Rôles de couleur, clair et sombre (palette validée) */
 .viz-root, .infobulle {
   color-scheme: light;
   --plan: #f9f9f9;
@@ -8,11 +8,12 @@
   --grille: #e7e7e7;
   --axe: #c2c2c2;
   --bord: rgba(11, 11, 11, 0.10);
-  --serie-1: #257de0;          /* marge, solde */
-  --serie-2: #f47230;          /* stock immobilisé */
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --discret: #c9cdd3;          /* barres de contexte (mise en avant) */
   --attention: #fbb315;
   --critique: #dc3c3d;
-  /* rampe séquentielle (bleu), du plus faible au plus fort */
+  --bon: #006c10;
   --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #2370cd; --seq-5: #0e3d7e;
   --seq-t1: #191919; --seq-t2: #191919; --seq-t3: #191919; --seq-t4: #ffffff; --seq-t5: #ffffff;
 }
@@ -28,153 +29,153 @@
     --bord: rgba(255, 255, 255, 0.10);
     --serie-1: #338ced;
     --serie-2: #e76624;
+    --discret: #4a4f57;
+    --bon: #53c556;
     --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #84b9f3;
     --seq-t1: #ffffff; --seq-t2: #ffffff; --seq-t3: #ffffff; --seq-t4: #ffffff; --seq-t5: #0b0b0b;
   }
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; }
-body { background: #f9f9f9; }
-@media (prefers-color-scheme: dark) { body { background: #0b0b0b; } }
+html, body { margin: 0; background: #f9f9f9; }
+@media (prefers-color-scheme: dark) { html, body { background: #0b0b0b; } }
 
 .viz-root {
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--encre);
   background: var(--plan);
-  max-width: 960px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 14px 16px 24px;
 }
 
-h1 { font-size: 1.6rem; margin: 0 0 4px; font-weight: 650; }
-h2 { font-size: 1.1rem; margin: 0 0 4px; font-weight: 650; }
-.sous-titre, .note, .pied { color: var(--encre-2); }
-.sous-titre { margin: 0; }
-.entete { margin-bottom: 20px; }
-.entete details { margin-top: 6px; color: var(--encre-2); }
-.entete details ul { margin: 6px 0 0; padding-left: 20px; }
+/* En-tête : titre + fraîcheur sur une ligne */
+.entete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
+.etat { color: var(--encre-2); font-size: 0.85rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.etat details { position: relative; }
+.etat summary { cursor: pointer; list-style: none; }
+.etat summary::-webkit-details-marker { display: none; }
+.etat details ul {
+  position: absolute; right: 0; z-index: 5; width: min(420px, 90vw); margin: 6px 0 0; padding: 10px 10px 10px 26px;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: 8px; color: var(--encre);
+}
 
-.carte {
+/* Grilles */
+.tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.grille { display: grid; gap: 12px; margin-bottom: 12px; }
+.grille.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grille.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.tuile, .carte {
   background: var(--surface);
   border: 1px solid var(--bord);
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 16px;
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 0;
 }
-.reponse { margin: 0 0 16px; font-size: 1rem; }
-.note { font-size: 0.85rem; margin: 12px 0 0; }
-.pied { font-size: 0.8rem; margin-top: 24px; }
-.pied p { margin: 4px 0; }
+.carte h2, .tuile h2 { font-size: 0.85rem; font-weight: 600; color: var(--encre-2); margin: 0 0 8px; }
+.carte h2 .complement { font-weight: 400; }
 
-/* Chiffre principal (un seul sur la page) */
-.heros { display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; margin-bottom: 12px; }
-.heros .valeur { font-size: 3rem; font-weight: 650; line-height: 1.1; }
-.heros .libelle { color: var(--encre-2); max-width: 32em; }
+/* Tuiles : libellé, valeur, précision */
+.tuile .valeur { font-size: 1.9rem; font-weight: 650; line-height: 1.1; }
+.tuile.heros .valeur { font-size: 2.6rem; }
+.tuile .precision { color: var(--encre-2); font-size: 0.85rem; margin-top: 4px; }
+.tuile .ligne-valeur { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.tuile .tendance { width: 45%; max-width: 160px; height: 40px; }
+.tuile .tendance svg { display: block; width: 100%; height: 40px; overflow: visible; }
 
-/* Graphique linéaire */
-.graphique { position: relative; width: 100%; }
-.graphique svg { display: block; width: 100%; height: auto; overflow: visible; }
-.graphique svg:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 4px; border-radius: 4px; }
-.graduation { fill: var(--encre-2); font-size: 12px; font-variant-numeric: tabular-nums; }
-.etiquette-fin { fill: var(--encre); font-size: 13px; font-weight: 600; }
-
-/* Tableaux à barres (une barre par cellule, échelle commune par colonne) */
-table { border-collapse: collapse; width: 100%; }
-th { text-align: left; font-weight: 500; color: var(--encre-2); font-size: 0.85rem; padding: 0 8px 6px 0; vertical-align: bottom; }
-td { padding: 5px 8px 5px 0; vertical-align: middle; border-top: 1px solid var(--grille); }
-td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tableau-barres td.nom { width: 34%; }
-.tableau-barres tbody tr:hover td { background: color-mix(in srgb, var(--grille) 45%, transparent); }
-.secondaire { color: var(--encre-2); font-size: 0.85rem; }
-
-.barre { display: flex; align-items: center; gap: 6px; min-height: 20px; }
-.barre .rempli {
-  display: block; height: 12px; flex: 0 0 auto;
-  width: calc((100% - 4.5rem) * var(--r));
-  border-radius: 0 4px 4px 0;               /* arrondi au bout, carré sur la ligne de base */
-  background: var(--serie-1);
-}
-.barre.stock .rempli { background: var(--serie-2); }
-.barre .val { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.9rem; position: relative; background: var(--surface); padding: 0 2px; }
-
-/* États : toujours icône + libellé, jamais la couleur seule */
-.statut { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; white-space: nowrap; }
+/* États : icône + libellé, jamais la couleur seule */
+.statut { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .statut svg { width: 14px; height: 14px; flex: none; }
 .statut.attention svg { fill: var(--attention); }
 .statut.critique svg { fill: var(--critique); }
+.statut.bon svg { fill: var(--bon); }
 
-/* Flop 5 : repère à 1 € (achat remboursé) */
-.repere { position: relative; }
-.repere::before {
-  content: ""; position: absolute; top: -5px; bottom: -5px; width: 1px;
-  left: calc((100% - 4.5rem) * var(--seuil)); background: var(--encre-2);
-}
+/* Tableaux compacts */
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 500; color: var(--encre-2); font-size: 0.78rem; padding: 0 6px 4px 0; vertical-align: bottom; }
+td { padding: 3px 6px 3px 0; vertical-align: middle; border-top: 1px solid var(--grille); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 42%; }
+.sec { color: var(--encre-2); font-size: 0.8rem; }
+tr.groupe td { border-top: none; padding-top: 8px; font-size: 0.78rem; color: var(--encre-2); }
+tbody tr:not(.groupe):hover td { background: color-mix(in srgb, var(--grille) 50%, transparent); }
 
-/* Plan annuel */
-.plan th .detail { display: block; font-size: 0.75rem; font-weight: 400; }
-.plan td.fort { font-weight: 650; }
-.plan td.vide { color: var(--encre-2); }
-.plan tfoot td { border-top: 1px solid var(--axe); font-weight: 650; }
+/* Barres : arrondi au bout, carré sur la ligne de base, valeur au bout */
+.barre { display: flex; align-items: center; gap: 4px; min-height: 18px; position: relative; }
+.barre .rempli { display: block; height: 10px; flex: 0 0 auto; width: calc((100% - 3.6rem) * var(--r)); border-radius: 0 4px 4px 0; background: var(--serie-1); }
+.barre .val { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.82rem; position: relative; background: var(--surface); padding: 0 2px; }
+.repere::before { content: ""; position: absolute; top: -3px; bottom: -3px; width: 1px; left: calc((100% - 3.6rem) * var(--seuil)); background: var(--encre-2); }
+.legende-repere { font-size: 0.75rem; color: var(--encre-2); margin-top: 6px; }
 
-/* Réassort */
-.groupe td { border-top: none; padding-top: 14px; font-weight: 600; }
-.groupe .secondaire { font-weight: 400; }
+/* Colonnes (événements) */
+.colonnes svg { display: block; width: 100%; height: auto; overflow: visible; }
+.graduation { fill: var(--encre-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.etiquette { fill: var(--encre); font-size: 11px; font-weight: 600; }
 
-.defile { overflow-x: auto; }
-.defile > table { min-width: 520px; }
+/* Plan t-shirts */
+.plan-tete { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.plan-tete .valeur { font-size: 1.9rem; font-weight: 650; }
+.comparaison { margin: 8px 0 10px; }
+.comparaison .ligne { display: grid; grid-template-columns: 9.5rem 1fr; align-items: center; gap: 6px; font-size: 0.82rem; }
+.comparaison .ligne + .ligne { margin-top: 3px; }
+.barre.gris .rempli { background: var(--discret); }
+.trimestres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.trimestres > div { border: 1px solid var(--grille); border-radius: 8px; padding: 5px 8px; }
+.trimestres .q { font-size: 0.75rem; color: var(--encre-2); }
+.trimestres .nb { font-size: 1.3rem; font-weight: 650; }
+.trimestres .quand { font-size: 0.75rem; color: var(--encre-2); }
+details.detail { margin-top: 8px; font-size: 0.82rem; }
+details.detail summary { cursor: pointer; color: var(--encre-2); }
+details.detail table { margin-top: 6px; }
 
-/* Carte de chaleur (saisons) */
-table.chaleur { border-collapse: separate; border-spacing: 0; }
-.chaleur th.saison, .chaleur td.cellule { width: 14%; }
-.chaleur td.cellule { text-align: center; font-variant-numeric: tabular-nums; border: 2px solid var(--surface); border-radius: 6px; padding: 6px 4px; }
-.chaleur th.saison { text-align: center; }
-.chaleur th.saison.prochaine { color: var(--encre); font-weight: 650; }
-.chaleur th.saison.prochaine span { display: block; font-weight: 400; font-size: 0.75rem; color: var(--encre-2); }
-.chaleur td.nom { border-top: 1px solid var(--grille); }
+/* Carte de chaleur */
+table.chaleur { border-collapse: separate; border-spacing: 2px; }
+.chaleur td { border-top: none; padding-top: 1px; padding-bottom: 1px; }
+.chaleur td.c { text-align: center; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 2px; width: 13%; font-size: 0.82rem; }
+.chaleur th.s { text-align: center; }
+.chaleur th.s.prochaine { color: var(--encre); font-weight: 700; }
 .chaleur .vide { color: var(--encre-2); }
 .c1 { background: var(--seq-1); color: var(--seq-t1); }
 .c2 { background: var(--seq-2); color: var(--seq-t2); }
 .c3 { background: var(--seq-3); color: var(--seq-t3); }
 .c4 { background: var(--seq-4); color: var(--seq-t4); }
 .c5 { background: var(--seq-5); color: var(--seq-t5); }
-.echelle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; font-size: 0.8rem; color: var(--encre-2); }
-.echelle span.case { display: inline-block; min-width: 2.6rem; padding: 2px 4px; border-radius: 4px; text-align: center; }
-.cellule:focus-visible, .barre:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 1px; }
+.echelle { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 6px; font-size: 0.75rem; color: var(--encre-2); }
+.echelle span.case { display: inline-block; min-width: 2.2rem; padding: 0 4px; border-radius: 3px; text-align: center; }
 
-/* Données détaillées (équivalent accessible des graphiques) */
-details.donnees { margin-top: 12px; font-size: 0.85rem; }
-details.donnees summary { cursor: pointer; color: var(--encre-2); }
-details.donnees table { margin-top: 8px; }
+[tabindex]:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 1px; }
 
-/* Infobulle : la valeur d'abord, le libellé ensuite */
+/* Méthode */
+.pied { font-size: 0.8rem; color: var(--encre-2); }
+.pied summary { cursor: pointer; }
+.pied ul { margin: 6px 0 0; padding-left: 18px; max-width: 80em; }
+.pied li { margin: 2px 0; }
+
+/* Infobulle : la valeur d'abord */
 .infobulle {
   position: fixed; z-index: 10; pointer-events: none;
   background: var(--surface); color: var(--encre);
-  border: 1px solid var(--bord); border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  padding: 8px 10px; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-  max-width: 260px;
+  border: 1px solid var(--bord); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  padding: 7px 9px; font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 280px;
 }
 .infobulle .titre { color: var(--encre-2); margin-bottom: 2px; }
 .infobulle .ligne { display: flex; align-items: center; gap: 6px; }
 .infobulle .ligne strong { font-variant-numeric: tabular-nums; }
 .infobulle .cle { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
 
-@media (max-width: 600px) {
-  .carte { padding: 16px 12px; }
-  .heros .valeur { font-size: 2.6rem; }
-  /* Tableaux à barres : le nom passe au-dessus de ses barres. */
-  .defile > table { min-width: 0; }
-  .empile thead tr, .empile tbody tr {
-    display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 10px;
-  }
-  .empile th:first-child { display: none; }
-  .empile th { white-space: normal; padding-right: 0; }
-  .empile td { border-top: none; padding: 2px 0 6px; }
-  .empile td.nom, .empile tr.groupe td { grid-column: 1 / -1; width: auto; border-top: 1px solid var(--grille); padding-top: 8px; }
-  .empile tr.groupe td { border-top: none; padding-top: 14px; }
-  .chaleur td.nom { font-size: 0.85rem; }
-  .chaleur td.cellule { padding: 6px 2px; }
-  .chaleur td.nom { width: 34%; }
+/* Écrans moyens puis étroits : l'ordre de lecture reste celui de la priorité */
+@media (max-width: 1100px) {
+  .grille.trois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grille.trois > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grille.deux, .grille.trois { grid-template-columns: minmax(0, 1fr); }
+  .tuile .valeur { font-size: 1.5rem; }
+  .tuile.heros .valeur { font-size: 1.9rem; }
+  .tuile .tendance { display: none; }
+  .tuile .statut { white-space: normal; }
+  .masquable { display: none; }
 }

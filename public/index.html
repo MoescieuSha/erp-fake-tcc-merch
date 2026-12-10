@@ -3,51 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Le merch de Tech'Touraine</title>
-  <meta name="description" content="Tableau de bord du merch de l'association : rentabilité, stock, réassort, événements.">
+  <title>Merch Tech'Touraine</title>
+  <meta name="description" content="Tableau de bord du merch de l'association : commandes, rentabilité, stock, événements.">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <main class="viz-root">
     <header class="entete">
-      <h1>Le merch de Tech'Touraine</h1>
-      <p class="sous-titre" id="fraicheur">Chargement des données…</p>
-      <noscript><p>Ce tableau de bord a besoin de JavaScript.</p></noscript>
+      <h1>Merch Tech'Touraine</h1>
+      <div class="etat" id="etat">Chargement…</div>
+      <noscript>Ce tableau de bord a besoin de JavaScript.</noscript>
     </header>
 
-    <section class="carte" id="q1" aria-labelledby="q1-titre">
-      <h2 id="q1-titre">Le merch rapporte-t-il ?</h2>
+    <!-- 1. Les réponses du jour : une tuile = une question = un chiffre -->
+    <section class="tuiles" aria-label="L'essentiel">
+      <article class="tuile" id="t-commande"></article>
+      <article class="tuile heros" id="t-solde"></article>
+      <article class="tuile" id="t-stock"></article>
+      <article class="tuile" id="t-evenement"></article>
     </section>
 
-    <section class="carte" id="q2" aria-labelledby="q2-titre">
-      <h2 id="q2-titre">Quels produits portent la marge, lesquels encombrent le stock ?</h2>
+    <!-- 2. Agir -->
+    <section class="grille deux">
+      <article class="carte" id="c-commandes"></article>
+      <article class="carte" id="c-emporter"></article>
     </section>
 
-    <section class="carte" id="flop" aria-labelledby="flop-titre">
-      <h2 id="flop-titre">Flop 5 : quels produits n'ont pas tenu leurs promesses ?</h2>
+    <!-- 3. Comprendre -->
+    <section class="grille trois">
+      <article class="carte" id="c-top"></article>
+      <article class="carte" id="c-flop"></article>
+      <article class="carte" id="c-evenements"></article>
     </section>
 
-    <section class="carte" id="q3" aria-labelledby="q3-titre">
-      <h2 id="q3-titre">Quoi recommander, et avant quand ?</h2>
-    </section>
-
-    <section class="carte" id="plan" aria-labelledby="plan-titre">
-      <h2 id="plan-titre">Combien de t-shirts prévoir l'an prochain, trimestre par trimestre ?</h2>
-    </section>
-
-    <section class="carte" id="q4" aria-labelledby="q4-titre">
-      <h2 id="q4-titre">Quels événements valent le déplacement ?</h2>
-    </section>
-
-    <section class="carte" id="q5" aria-labelledby="q5-titre">
-      <h2 id="q5-titre">Qu'emporter au stand selon la saison ?</h2>
+    <!-- 4. Prévoir -->
+    <section class="grille deux">
+      <article class="carte" id="c-plan"></article>
+      <article class="carte" id="c-saisons"></article>
     </section>
 
     <footer class="pied">
-      <p>Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs.</p>
-      <p>Chaîne : Odoo → exports xlsx → ETL Python et DuckDB → vues SQL → ce tableau de bord.
-        Le calendrier et la présence aux événements viennent d'une source tenue hors de l'ERP.</p>
+      <details id="methode">
+        <summary>Méthode et définitions</summary>
+        <ul></ul>
+      </details>
     </footer>
   </main>
   <div class="infobulle" id="infobulle" role="tooltip" hidden></div>
