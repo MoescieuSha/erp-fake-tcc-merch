@@ -2,7 +2,7 @@
 // Le nom ci-dessous doit être identique au nom du Worker créé dans Cloudflare.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "merch-tableau-de-bord",
+  "name": "erp-fake-tcc-merch",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./public"
