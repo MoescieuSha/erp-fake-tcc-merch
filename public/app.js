@@ -137,17 +137,17 @@ function solde(d) {
   const ext = d.fraicheur[0].date_extraction;
   const t = d.q1_synthese[0], m = d.q1_solde_mensuel, pv = d.q1_prevision, fin = pv[pv.length - 1];
   const zone = h("div", { class: "colonnes" });
+  // La question en tête ; dessous, les chiffres clés en colonne à gauche (libellé et montant côte à côte), le graphique à droite.
   remplir("c-solde",
-    h("div", { class: "tete-carte" },
-      question("Le merch rapporte-t-il ?", t.solde_ht >= 0 ? reponse("bon", "Oui") : reponse("attention", "Pas encore")),
-      h("div", { class: "chiffres" },
+    question("Le merch rapporte-t-il ?", t.solde_ht >= 0 ? reponse("bon", "Oui") : reponse("attention", "Pas encore")),
+    h("div", { class: "corps" },
+      h("div", { class: "chiffres colonne" },
         chiffre("s1", "Ventes", eur.format(t.ventes_ht)),
         chiffre("s2", "Achats", eur.format(t.achats_ht)),
         chiffre(null, "Écart", eurSigne.format(t.solde_ht)),
         chiffre(null, "Achats encore en stock", eur.format(t.stock_ht)),
-        chiffre(null, `Écart prévu fin ${mois(fin.mois)}`, eurSigne.format(fin.solde_cumule_ht)))),
-    h("h3", null, "Ventes et achats cumulés"),
-    zone);
+        chiffre(null, `Écart prévu fin ${mois(fin.mois)}`, eurSigne.format(fin.solde_cumule_ht))),
+      h("div", null, h("h3", null, "Ventes et achats cumulés"), zone)));
   const point = (x, prevision, au) => ({
     lib: mois(x.mois).replace(".", ""), prevision,
     valeurs: [x.ventes_cumulees_ht, x.achats_cumules_ht],
@@ -164,7 +164,7 @@ function solde(d) {
 // bleue quand les ventes sont devant, orange quand les achats sont devant. Prévision : pointillés, aire plus pâle.
 function aires(zone, points, { aria = "" } = {}) {
   const dessiner = () => {
-    const W = Math.max(260, zone.clientWidth), H = 190, g = 44, b = 18, hh = 18, dr = 10;
+    const W = Math.max(260, zone.clientWidth), H = Math.round(Math.min(350, Math.max(200, W * 0.55))), g = 44, b = 18, hh = 18, dr = 10;
     if (zone.dataset.l === String(W)) return;
     zone.dataset.l = W;
     const vmax = Math.max(...points.flatMap((p) => p.valeurs));
@@ -342,7 +342,7 @@ function evenements(d) {
     bulle: () => [`${dLongue(x.date)} · ${x.theme}`, [
       [eur.format(x.marge_prevue_ht), "de marge prévue", couleur("--serie-1")],
       [x.theme_ref, "événement du même mois l'an passé"]]],
-  }))), ["--serie-1"], { etiquettes: true, aria: "Marge du stand par événement, puis prévision des événements programmés" });
+  }))), ["--serie-1"], { etiquettes: true, pleine: true, aria: "Marge du stand par événement, puis prévision des événements programmés" });
 }
 
 // Colonnes groupées : un groupe par catégorie, une colonne par série, un seul axe.
@@ -351,12 +351,14 @@ const pasRond = (vmax, n) => {
   const brut = vmax / n, p = 10 ** Math.floor(Math.log10(brut));
   return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= brut);
 };
-function colonnes(zone, groupes, series, { etiquettes = false, aria = "" } = {}) {
+// Avec « pleine », le graphique prend toute la hauteur de sa zone (fixée par la mise en page).
+function colonnes(zone, groupes, series, { etiquettes = false, aria = "", pleine = false } = {}) {
+  if (pleine) zone.classList.add("pleine");
   const dessiner = () => {
     const iPrev = groupes.findIndex((x) => x.prevision);
-    const W = Math.max(260, zone.clientWidth), H = 150, g = 40, b = 18, hh = etiquettes || iPrev >= 0 ? 18 : 6;
-    if (zone.dataset.l === String(W)) return;
-    zone.dataset.l = W;
+    const W = Math.max(260, zone.clientWidth), H = pleine ? Math.max(180, zone.clientHeight) : 150, g = 40, b = 18, hh = etiquettes || iPrev >= 0 ? 18 : 6;
+    if (zone.dataset.l === `${W}x${H}`) return;
+    zone.dataset.l = `${W}x${H}`;
     const vmax = Math.max(...groupes.flatMap((x) => x.valeurs));
     const pt = pasRond(vmax, 3), max = Math.ceil(vmax / pt) * pt;
     const y = (v) => hh + ((max - v) / max) * (H - hh - b);
