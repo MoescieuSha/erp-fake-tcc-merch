@@ -143,23 +143,91 @@ function solde(d) {
         chiffre(null, "Écart", eurSigne.format(t.solde_ht)),
         chiffre(null, "Achats encore en stock", eur.format(t.stock_ht)),
         chiffre(null, `Écart prévu fin ${mois(fin.mois)}`, eurSigne.format(fin.solde_cumule_ht)))),
-    h("h3", null, "Ventes et achats par mois"),
+    h("h3", null, "Ventes et achats cumulés"),
     zone);
-  colonnes(zone, m.map((x, i) => ({
-    lib: mois(x.mois).replace(".", ""),
-    valeurs: [x.ventes_ht, x.achats_ht],
-    bulle: () => [mois(x.mois, "long") + (i === m.length - 1 && ext.slice(0, 7) === x.mois ? ` (au ${dCourte(ext)})` : ""), [
-      [eur.format(x.ventes_ht), "de ventes", couleur("--serie-1")],
-      [eur.format(x.achats_ht), "d'achats", couleur("--serie-2")],
-      [eurSigne.format(x.solde_cumule_ht), "écart cumulé"]]],
-  })).concat(pv.map((x) => ({
-    lib: mois(x.mois).replace(".", ""), prevision: true,
-    valeurs: [x.ventes_ht, x.achats_ht],
-    bulle: () => [`${mois(x.mois, "long")} · prévision`, [
-      [eur.format(x.ventes_ht), `de ventes (comme en ${mois(String(Number(x.mois.slice(0, 4)) - 1) + x.mois.slice(4), "long")})`, couleur("--serie-1")],
-      [eur.format(x.achats_ht), "d'achats (prévision de commande)", couleur("--serie-2")],
-      [eurSigne.format(x.solde_cumule_ht), "écart cumulé prévu"]]],
-  }))), ["--serie-1", "--serie-2"], { aria: `Ventes et achats par mois, puis prévision jusqu'à ${mois(fin.mois, "long")}` });
+  const point = (x, prevision, au) => ({
+    lib: mois(x.mois).replace(".", ""), prevision,
+    valeurs: [x.ventes_cumulees_ht, x.achats_cumules_ht],
+    bulle: () => [mois(x.mois, "long") + (au ? ` (au ${dCourte(ext)})` : "") + (prevision ? " · prévision" : ""), [
+      [eur.format(x.ventes_cumulees_ht), "de ventes cumulées", couleur("--serie-1")],
+      [eur.format(x.achats_cumules_ht), "d'achats cumulés", couleur("--serie-2")],
+      [eurSigne.format(x.solde_cumule_ht), "d'écart"]]],
+  });
+  aires(zone, m.map((x, i) => point(x, false, i === m.length - 1 && ext.slice(0, 7) === x.mois))
+    .concat(pv.map((x) => point(x, true))), { aria: `Ventes et achats cumulés par mois, puis prévision jusqu'à ${mois(fin.mois, "long")}` });
+}
+
+// Deux courbes cumulées (ventes, achats) sur un seul axe ; l'aire entre les deux est l'écart :
+// bleue quand les ventes sont devant, orange quand les achats sont devant. Prévision : pointillés, aire plus pâle.
+function aires(zone, points, { aria = "" } = {}) {
+  const dessiner = () => {
+    const W = Math.max(260, zone.clientWidth), H = 190, g = 44, b = 18, hh = 18, dr = 10;
+    if (zone.dataset.l === String(W)) return;
+    zone.dataset.l = W;
+    const vmax = Math.max(...points.flatMap((p) => p.valeurs));
+    const pt = pasRond(vmax, 4), max = Math.ceil(vmax / pt) * pt;
+    const pas = (W - g - dr) / (points.length - 1);
+    const X = (i) => g + i * pas, Y = (v) => hh + ((max - v) / max) * (H - hh - b);
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": aria });
+    for (let v = 0; v <= max; v += pt) {
+      svg.append(s("line", { x1: g, x2: W, y1: Y(v), y2: Y(v), stroke: couleur(v ? "--grille" : "--axe"), "stroke-width": 1, "shape-rendering": "crispEdges" }),
+        s("text", { x: g - 6, y: Y(v) + 4, "text-anchor": "end", class: "graduation" }, nb(v)));
+    }
+    // Aire de l'écart, segment par segment, coupée là où les courbes se croisent.
+    const c1 = couleur("--serie-1"), c2 = couleur("--serie-2");
+    for (let i = 0; i < points.length - 1; i++) {
+      const [v0, a0] = points[i].valeurs, [v1, a1] = points[i + 1].valeurs;
+      const d0 = v0 - a0, d1 = v1 - a1, op = points[i + 1].prevision ? 0.14 : 0.3;
+      const poly = (pts, d) => svg.append(s("polygon", { points: pts.map(([x, y]) => `${x},${y}`).join(" "), fill: d >= 0 ? c1 : c2, "fill-opacity": op }));
+      if (d0 * d1 >= 0) poly([[X(i), Y(v0)], [X(i + 1), Y(v1)], [X(i + 1), Y(a1)], [X(i), Y(a0)]], d0 + d1);
+      else {
+        const k = d0 / (d0 - d1), xc = X(i) + k * pas, yc = Y(v0 + k * (v1 - v0));
+        poly([[X(i), Y(v0)], [xc, yc], [X(i), Y(a0)]], d0);
+        poly([[xc, yc], [X(i + 1), Y(v1)], [X(i + 1), Y(a1)]], d1);
+      }
+    }
+    // Courbes : trait plein pour le réel, pointillé pour la prévision.
+    const iPrev = points.findIndex((p) => p.prevision);
+    const fin = iPrev < 0 ? points.length : iPrev;
+    [c1, c2].forEach((c, k) => {
+      const trace = (a, z, pointille) => svg.append(s("polyline", {
+        points: points.slice(a, z).map((p, j) => `${X(a + j)},${Y(p.valeurs[k])}`).join(" "),
+        fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", ...(pointille ? { "stroke-dasharray": "5 4" } : {}) }));
+      trace(0, fin, false);
+      if (iPrev > 0) trace(iPrev - 1, points.length, true);
+    });
+    if (iPrev > 0) {
+      const xs = X(iPrev - 1);
+      svg.append(s("line", { x1: xs, x2: xs, y1: 2, y2: Y(0), stroke: couleur("--encre-2"), "stroke-width": 1, "stroke-dasharray": "3 3", "shape-rendering": "crispEdges" }),
+        s("text", { x: xs + 5, y: 11, class: "graduation" }, "prévision →"));
+    }
+    // Repère de survol : ligne verticale + points sur chaque courbe.
+    const guide = s("g", { visibility: "hidden" });
+    const ligne = s("line", { y1: hh, y2: Y(0), stroke: couleur("--axe"), "stroke-width": 1 });
+    const marques = [c1, c2].map((c) => s("circle", { r: 4, fill: c, stroke: couleur("--surface"), "stroke-width": 2 }));
+    guide.append(ligne, ...marques);
+    points.forEach((p, i) => {
+      if (pas >= 30 || i % 2 === 0) svg.append(s("text", { x: X(i), y: H - 3, "text-anchor": "middle", class: "graduation" }, p.lib));
+    });
+    svg.append(guide);
+    points.forEach((p, i) => {
+      const cible = s("rect", { x: X(i) - pas / 2, y: 0, width: pas, height: H - b, fill: "transparent" });
+      svg.append(cible);
+      survol(cible, p.bulle);
+      const montrerGuide = () => {
+        ligne.setAttribute("x1", X(i)); ligne.setAttribute("x2", X(i));
+        marques.forEach((m, k) => { m.setAttribute("cx", X(i)); m.setAttribute("cy", Y(p.valeurs[k])); });
+        guide.setAttribute("visibility", "visible");
+      };
+      cible.addEventListener("pointerenter", montrerGuide);
+      cible.addEventListener("focus", montrerGuide);
+      cible.addEventListener("pointerleave", () => guide.setAttribute("visibility", "hidden"));
+      cible.addEventListener("blur", () => guide.setAttribute("visibility", "hidden"));
+    });
+    zone.replaceChildren(svg);
+  };
+  dessiner();
+  new ResizeObserver(dessiner).observe(zone);
 }
 
 // ======================================================================
@@ -221,48 +289,30 @@ function emporter(d) {
 }
 
 // ---------- vue rentabilité (suite) ----------
-// Top 5 : classés par marge totale ; la barre montre le taux de marge (part du prix de vente
-// qui reste), pour comparer la rentabilité à l'unité. Échelle fixe de 0 à 100 %.
-function topMarge(d) {
-  const l = d.q2_produits.slice(0, 5);
-  remplir("c-top", titre("Qui porte la marge ?", "top 5"),
-    h("table", null,
-      h("thead", null, h("tr", null, h("th", { class: "rang" }, ""), h("th", null, "Produit"), h("th", null, "Marge"), h("th", { class: "n" }, "Vendus"))),
-      h("tbody", null, l.map((x, i) => {
-        const tr = h("tr", null,
-          h("td", { class: "rang" }, nb(i + 1)),
-          h("td", { class: "nom" }, court(x.modele)),
-          h("td", null, barre(x.taux_marge, 1, pct(x.taux_marge))),
-          h("td", { class: "n" }, nb(x.vendus)));
-        survol(tr, () => [x.modele, [
-          [pct(x.taux_marge), "du prix de vente reste en marge", couleur("--serie-1")],
-          [eur2.format(x.marge_unitaire_ht), "de marge par article"],
-          [eur.format(x.marge_ht), `de marge au total (${nb(x.vendus)} vendus)`]]]);
-        return tr;
-      }))));
-}
+// Top 5 et flop 5 : mêmes colonnes (rang, Produit, Marge, Vendus).
+// Top 5 : classé par marge totale en €, de la plus forte à la plus faible.
+// Flop 5 : classé par nombre d'articles vendus (la dernière colonne), du moins vendu au plus vendu.
+const celluleMarge = (x) => [eur.format(x.marge_ht), h("span", { class: "sec" }, x.taux_marge === null ? "" : ` · ${pct(x.taux_marge)}`)];
 
-// Flop 5 : du pire au moins mauvais. Pour une association, la marge n'est pas tout :
-// ce qui compte d'abord, c'est si le produit intéresse quelqu'un. La barre montre donc les ventes.
-function flop(d) {
-  const l = d.q6_flop;
-  const max = Math.max(...l.map((x) => x.vendus));
-  remplir("c-flop", titre("Flop 5", "du pire au moins mauvais"),
+function classement(id, titreCarte, l, vendus) {
+  remplir(id, titreCarte,
     h("table", null,
-      h("thead", null, h("tr", null, h("th", { class: "rang" }, ""), h("th", null, "Produit"), h("th", null, "Vendus"), h("th", { class: "n" }, "Marge"))),
+      h("thead", null, h("tr", null, h("th", { class: "rang" }, ""), h("th", null, "Produit"), h("th", { class: "n" }, "Marge"), h("th", { class: "n" }, "Vendus"))),
       h("tbody", null, l.map((x, i) => {
         const tr = h("tr", null,
           h("td", { class: "rang" }, nb(i + 1)),
           h("td", { class: "nom" }, court(x.modele)),
-          h("td", null, barre(x.vendus, max, `${nb(x.vendus)} / ${nb(x.achetes)}`)),
-          h("td", { class: "n" }, x.taux_marge === null ? "–" : pct(x.taux_marge)));
+          h("td", { class: "n" }, celluleMarge(x)),
+          h("td", { class: "n" }, vendus(x)));
         survol(tr, () => [x.modele, [
-          [`${nb(x.vendus)} / ${nb(x.achetes)}`, "vendus / achetés", couleur("--serie-1")],
-          [eur.format(x.ventes_ht), `de ventes pour ${eur.format(x.achats_ht)} d'achats`],
-          [dLongue(x.lancement), "premier achat"]]]);
+          [eur.format(x.marge_ht), "de marge au total", couleur("--serie-1")],
+          [x.taux_marge === null ? "–" : pct(x.taux_marge), "du prix de vente reste en marge"],
+          [vendus(x), x.achetes ? "vendus / achetés" : "vendus"]]]);
         return tr;
       }))));
 }
+const topMarge = (d) => classement("c-top", titre("Qui porte la marge ?", "top 5"), d.q2_produits.slice(0, 5), (x) => nb(x.vendus));
+const flop = (d) => classement("c-flop", titre("Flop 5", "du pire au moins mauvais"), d.q6_flop, (x) => `${nb(x.vendus)} / ${nb(x.achetes)}`);
 
 function evenements(d) {
   const e = d.q4_evenements, pv = d.q4_prevision.filter((x) => x.marge_prevue_ht !== null);
@@ -375,12 +425,12 @@ function methode(d) {
   const ref = d.fraicheur[0].date_extraction.slice(0, 4);
   const notes = [
     "Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs comptabilisées.",
-    "Le merch rapporte-t-il : oui dès que les ventes dépassent les achats depuis le premier achat. Achats encore en stock : valeur au coût d'achat du stock relevé dans Odoo.",
-    "Prévisions (barres pâles en pointillé) : ventes du même mois l'an passé ; achats = prévision de commande au coût d'achat moyen ; marge d'un événement programmé = celle de l'événement du même mois l'an passé. Un produit lancé en cours d'année n'est compté qu'à partir de son lancement.",
+    "Le merch rapporte-t-il : oui dès que les ventes cumulées dépassent les achats cumulés depuis le premier achat. Aire entre les courbes = écart : bleue quand les ventes sont devant, orange quand les achats sont devant. Achats encore en stock : valeur au coût d'achat du stock relevé dans Odoo.",
+    "Prévisions (pointillés, teinte pâle) : ventes du même mois l'an passé ; achats = prévision de commande au coût d'achat moyen ; marge d'un événement programmé = celle de l'événement du même mois l'an passé. Un produit lancé en cours d'année n'est compté qu'à partir de son lancement.",
     "Assez de stock pour le prochain événement : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
     `Prévision de commande : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
     "Limite : l'ERP n'enregistre que les ventes réalisées. Un client reparti sans sa taille ne laisse aucune trace : les tailles en rupture sont sous-estimées.",
-    "Top 5 : classé par marge totale ; marge en % = part du prix de vente HT qui reste une fois l'article payé. Flop 5 : classé du pire au moins mauvais selon les ventes HT pour 1 € d'achat (peu de ventes, peu de marge ou trop acheté) ; « vendus / achetés » montre l'intérêt réel. Un produit récent a eu moins de temps pour se vendre.",
+    "Top 5 : classé par marge totale en € ; le % = part du prix de vente HT qui reste une fois l'article payé. Flop 5 : classé par nombre d'articles vendus, le moins vendu d'abord ; à égalité, celui dont la plus faible part du stock acheté est partie. Un produit récent a eu moins de temps pour se vendre.",
     "Saisons : total vendu au stand par saison (2 ou 3 événements selon la saison, indiqué en tête de colonne). Seule la saison forte de chaque produit est colorée.",
     "Liste à emporter : ventes moyennes au stand des événements de la même saison, arrondies au-dessus.",
     "Événements : présence comptée par l'association (source hors Odoo). Un acheteur = une facture du stand.",

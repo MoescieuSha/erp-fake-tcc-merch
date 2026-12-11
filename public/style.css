@@ -110,7 +110,7 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .chiffres { display: flex; flex-wrap: wrap; gap: 6px 24px; }
 .chiffre .lib { font-size: 0.78rem; color: var(--encre-2); display: flex; align-items: center; gap: 5px; }
 .chiffre .nb { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.cle-barre { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.cle-barre { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }   /* légende des courbes */
 .cle-barre.s1 { background: var(--serie-1); }
 .cle-barre.s2 { background: var(--serie-2); }
 #c-solde .colonnes { margin-top: 4px; }
@@ -146,6 +146,7 @@ tbody tr:not(.groupe):hover td { background: color-mix(in srgb, var(--grille) 50
 /* Barres : arrondi au bout, carré sur la ligne de base, valeur au bout */
 .barre { display: flex; align-items: center; gap: 4px; min-height: 18px; position: relative; }
 .barre .rempli { display: block; height: 10px; flex: 0 0 auto; width: calc((100% - 3.6rem) * var(--r)); border-radius: 0 4px 4px 0; background: var(--serie-1); }
+td.n .sec { font-size: 0.75rem; }
 .barre .val { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.82rem; position: relative; background: var(--surface); padding: 0 2px; }
 .repere::before { content: ""; position: absolute; top: -3px; bottom: -3px; width: 1px; left: calc((100% - 3.6rem) * var(--seuil)); background: var(--encre-2); }
 
