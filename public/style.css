@@ -14,6 +14,7 @@
   --attention: #fbb315;
   --critique: #dc3c3d;
   --bon: #006c10;
+  --actif: #ff6a00;            /* bouton de vue actif : orange vif */
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) :is(.viz-root, .infobulle) {
@@ -55,7 +56,7 @@ body { margin: 0; }
 }
 
 /* En-tête : titre + fraîcheur sur une ligne */
-.entete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
 h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .etat { color: var(--encre-2); font-size: 0.85rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .etat details { position: relative; }
@@ -66,30 +67,25 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
   background: var(--surface); border: 1px solid var(--bord); border-radius: 8px; color: var(--encre);
 }
 
-/* Les deux questions : même police pour la question que pour la réponse ; la pastille est la réponse */
-.questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-.question {
-  position: relative; background: var(--surface); border: 1px solid var(--bord); border-radius: 10px;
-  padding: 14px 16px 12px; min-width: 0;
+/* Boutons de vue dans l'en-tête : le bouton actif garde la bordure épaisse, en orange vif */
+.vues { display: flex; gap: 8px; margin-left: auto; }
+.vues button {
+  font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--encre); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--bord); border-radius: 10px; padding: 6px 14px;
 }
-.question h2 { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 650; color: var(--encre); }
-.question button {
-  all: unset; cursor: pointer; display: flex; align-items: center; gap: 14px; width: 100%;
-}
-/* Toute la carte est cliquable */
-.question button::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
-.question button:focus-visible::after { outline: 2px solid var(--serie-1); outline-offset: 2px; }
-.question:hover { border-color: var(--axe); }
-.question.active { border-color: var(--serie-1); box-shadow: inset 0 0 0 1px var(--serie-1); }
-.question .precision { color: var(--encre-2); font-size: 0.9rem; margin-top: 6px; }
-.pastille { display: inline-flex; flex: none; }
-.pastille svg { width: 2.1rem; height: 2.1rem; }
-.pastille.bon svg { fill: var(--bon); }
-.pastille.attention svg { fill: var(--attention); }
-.pastille.critique svg { fill: var(--critique); }
-.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.chevron { margin-left: auto; width: 10px; height: 10px; border-right: 2px solid var(--encre-2); border-bottom: 2px solid var(--encre-2); transform: rotate(45deg) translate(-3px, -3px); flex: none; }
-.question.active .chevron { transform: rotate(-135deg) translate(-3px, -3px); }
+.vues button:hover { border-color: var(--axe); }
+.vues button[aria-pressed="true"] { border-color: var(--actif); box-shadow: inset 0 0 0 1px var(--actif); }
+.vues button:focus-visible { outline: 2px solid var(--actif); outline-offset: 2px; }
+
+/* Question et réponse : même taille de police ; la réponse est l'icône + le mot */
+.carte h2.question { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; font-size: 1.75rem; line-height: 1.15; }
+.reponse { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.reponse svg { width: 1.9rem; height: 1.9rem; flex: none; }
+.reponse.bon svg { fill: var(--bon); }
+.reponse.attention svg { fill: var(--attention); }
+.reponse.critique svg { fill: var(--critique); }
+.precision { color: var(--encre-2); font-size: 0.9rem; margin-top: 6px; }
+.carte h3 { font-size: 0.95rem; font-weight: 650; margin: 12px 0 0; }
 
 /* Grilles */
 .vue > .carte, .grille { margin-bottom: 12px; }
@@ -117,7 +113,7 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .cle-barre { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .cle-barre.s1 { background: var(--serie-1); }
 .cle-barre.s2 { background: var(--serie-2); }
-#c-solde .colonnes { margin-top: 6px; }
+#c-solde .colonnes { margin-top: 4px; }
 
 /* Carte repliable */
 details.repli > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
@@ -164,7 +160,6 @@ table.chaleur { border-collapse: separate; border-spacing: 2px; max-width: 860px
 .chaleur td.c { text-align: center; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 2px; width: 17%; font-size: 0.82rem; }
 .chaleur th.s { text-align: center; }
 .chaleur td.nom { width: 32%; }
-.chaleur th.s.prochaine { color: var(--encre); font-weight: 700; }
 .chaleur .vide { color: var(--encre-2); }
 /* Une seule couleur : la saison forte du produit ; le reste en texte simple */
 .fort { background: var(--serie-1); color: #fff; font-weight: 650; }
@@ -197,9 +192,10 @@ table.chaleur { border-collapse: separate; border-spacing: 2px; max-width: 860px
   .grille.trois > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .questions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .question h2 { font-size: 1.35rem; }
-  .pastille svg { width: 1.7rem; height: 1.7rem; }
+  .vues { margin-left: 0; width: 100%; }
+  .vues button { flex: 1; }
+  .carte h2.question { font-size: 1.35rem; }
+  .reponse svg { width: 1.5rem; height: 1.5rem; }
   .grille.deux, .grille.trois { grid-template-columns: minmax(0, 1fr); }
   .masquable { display: none; }
 }

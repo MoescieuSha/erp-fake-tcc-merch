@@ -12,34 +12,32 @@
   <main class="viz-root">
     <header class="entete">
       <h1>Merch Tech'Touraine</h1>
+      <nav class="vues" aria-label="Vues">
+        <button type="button" id="b-stock" aria-controls="v-stock" aria-pressed="false">Stock (1 sem. 1 m.)</button>
+        <button type="button" id="b-rentabilite" aria-controls="v-rentabilite" aria-pressed="false">Rentabilité (3 m. 1 an)</button>
+      </nav>
       <div class="etat" id="etat">Chargement…</div>
       <noscript>Ce tableau de bord a besoin de JavaScript.</noscript>
     </header>
 
-    <!-- 1. Les deux questions du jour : la question en grand, la réponse en pastille.
-         Chaque question est un bouton qui déplie son détail ci-dessous. -->
-    <section class="questions" aria-label="L'essentiel">
-      <article class="question" id="q-rapporte"></article>
-      <article class="question" id="q-stock"></article>
-    </section>
-
-    <!-- 2. Détail : le merch rapporte-t-il ? -->
-    <section class="vue" id="v-rapporte" aria-label="Détail : le merch rapporte-t-il ?">
+    <!-- Vue rentabilité (portée trimestrielle ou annuelle) -->
+    <section class="vue" id="v-rentabilite" aria-label="Rentabilité">
       <article class="carte" id="c-solde"></article>
       <div class="grille trois">
         <article class="carte" id="c-top"></article>
         <article class="carte" id="c-flop"></article>
         <article class="carte" id="c-evenements"></article>
       </div>
+      <article class="carte" id="c-saisons"></article>
     </section>
 
-    <!-- 3. Détail : assez de stock pour le prochain événement ? -->
-    <section class="vue" id="v-stock" aria-label="Détail : assez de stock ?" hidden>
+    <!-- Vue stock (portée immédiate : prochain événement, prochaines commandes) -->
+    <section class="vue" id="v-stock" aria-label="Stock" hidden>
+      <article class="carte" id="c-stock"></article>
       <div class="grille deux">
         <article class="carte" id="c-emporter"></article>
         <article class="carte" id="c-commandes"></article>
       </div>
-      <article class="carte" id="c-saisons"></article>
     </section>
 
     <footer class="pied">
