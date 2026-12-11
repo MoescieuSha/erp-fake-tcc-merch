@@ -16,7 +16,6 @@
         <button type="button" id="b-stock" aria-controls="v-stock" aria-pressed="false">Stock (1 sem. 1 m.)</button>
         <button type="button" id="b-rentabilite" aria-controls="v-rentabilite" aria-pressed="false">Rentabilité (3 m. 1 an)</button>
       </nav>
-      <div class="etat" id="etat">Chargement…</div>
       <noscript>Ce tableau de bord a besoin de JavaScript.</noscript>
     </header>
 
@@ -40,11 +39,13 @@
       </div>
     </section>
 
+    <!-- Bas de page, commun aux deux vues : méthode (dépliable), fraîcheur des données et alertes -->
     <footer class="pied">
       <details id="methode">
         <summary>Méthode et définitions</summary>
         <ul></ul>
       </details>
+      <div class="etat" id="etat">Chargement…</div>
     </footer>
   </main>
   <div class="infobulle" id="infobulle" role="tooltip" hidden></div>

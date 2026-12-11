@@ -56,14 +56,14 @@ body { margin: 0; }
 }
 
 /* En-tête : titre + fraîcheur sur une ligne */
-.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
 h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .etat { color: var(--encre-2); font-size: 0.85rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .etat details { position: relative; }
 .etat summary { cursor: pointer; list-style: none; }
 .etat summary::-webkit-details-marker { display: none; }
 .etat details ul {
-  position: absolute; right: 0; z-index: 5; width: min(420px, 90vw); margin: 6px 0 0; padding: 10px 10px 10px 26px;
+  position: absolute; right: 0; bottom: 100%; z-index: 5; width: min(420px, 90vw); margin: 0 0 6px; padding: 10px 10px 10px 26px;
   background: var(--surface); border: 1px solid var(--bord); border-radius: 8px; color: var(--encre);
 }
 
@@ -110,6 +110,15 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 .chiffres { display: flex; flex-wrap: wrap; gap: 6px 24px; }
 .chiffre .lib { font-size: 0.78rem; color: var(--encre-2); display: flex; align-items: center; gap: 5px; }
 .chiffre .nb { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chiffre .sous { font-size: 0.78rem; color: var(--encre-2); }
+/* Bloc « Assez de stock ? » : c'est la réponse de la vue, il porte le poids visuel */
+#c-stock { padding: 18px 20px; }
+#c-stock h2.question { font-size: 2.1rem; }
+#c-stock .reponse svg { width: 2.3rem; height: 2.3rem; }
+#c-stock .chiffres { gap: 10px 36px; }
+#c-stock .chiffre .lib { font-size: 0.85rem; max-width: 15em; }
+#c-stock .chiffre .nb { font-size: 1.6rem; }
+#c-stock .chiffre .sous { font-size: 0.85rem; }
 .cle-barre { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }   /* légende des courbes */
 .cle-barre.s1 { background: var(--serie-1); }
 .cle-barre.s2 { background: var(--serie-2); }
@@ -169,8 +178,9 @@ table.chaleur { border-collapse: separate; border-spacing: 2px; max-width: 860px
 
 [tabindex]:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 1px; }
 
-/* Méthode */
-.pied { font-size: 0.8rem; color: var(--encre-2); }
+/* Bas de page : méthode (dépliable) à gauche, fraîcheur et alertes à droite, même ligne */
+.pied { font-size: 0.8rem; color: var(--encre-2); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: start; }
+.pied .etat { font-size: 0.8rem; }
 .pied summary { cursor: pointer; }
 .pied ul { margin: 6px 0 0; padding-left: 18px; max-width: 80em; }
 .pied li { margin: 2px 0; }
@@ -194,6 +204,9 @@ table.chaleur { border-collapse: separate; border-spacing: 2px; max-width: 860px
 }
 @media (max-width: 760px) {
   .vues { margin-left: 0; width: 100%; }
+  .pied { grid-template-columns: minmax(0, 1fr); }
+  #c-stock h2.question { font-size: 1.5rem; }
+  #c-stock .chiffre .nb { font-size: 1.3rem; }
   .vues button { flex: 1; }
   .carte h2.question { font-size: 1.35rem; }
   .reponse svg { width: 1.5rem; height: 1.5rem; }

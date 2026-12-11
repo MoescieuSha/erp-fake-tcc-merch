@@ -89,7 +89,7 @@ function barre(valeur, max, texte, classe, seuil) {
 }
 
 // ======================================================================
-// En-tête : de quand datent les chiffres, peut-on s'y fier ?
+// Bas de page : de quand datent les chiffres, peut-on s'y fier ?
 // ======================================================================
 function entete(d) {
   const f = d.fraicheur[0];
@@ -121,6 +121,11 @@ function vues() {
   ouvrir(VUES.includes(voulue) ? voulue : "rentabilite", false);
 }
 
+// Chiffre clé : libellé explicite au-dessus, valeur, précision éventuelle en dessous.
+const chiffre = (cle, lib, val, sous) => h("div", { class: "chiffre" },
+  h("div", { class: "lib" }, cle ? h("span", { class: `cle-barre ${cle}` }) : null, lib), h("div", { class: "nb" }, val),
+  sous ? h("div", { class: "sous" }, sous) : null);
+
 // Une question, sa réponse juste à côté, dans la même taille de police.
 const reponse = (type, texte) => h("span", { class: `reponse ${type}` }, icone(type), texte);
 const question = (texte, rep) => h("h2", { class: "question" }, h("span", null, texte), rep);
@@ -132,8 +137,6 @@ function solde(d) {
   const ext = d.fraicheur[0].date_extraction;
   const t = d.q1_synthese[0], m = d.q1_solde_mensuel, pv = d.q1_prevision, fin = pv[pv.length - 1];
   const zone = h("div", { class: "colonnes" });
-  const chiffre = (cle, lib, val) => h("div", { class: "chiffre" },
-    h("div", { class: "lib" }, cle ? h("span", { class: `cle-barre ${cle}` }) : null, lib), h("div", { class: "nb" }, val));
   remplir("c-solde",
     h("div", { class: "tete-carte" },
       question("Le merch rapporte-t-il ?", t.solde_ht >= 0 ? reponse("bon", "Oui") : reponse("attention", "Pas encore")),
@@ -237,10 +240,16 @@ function stock(d) {
   const ext = d.fraicheur[0].date_extraction;
   const p = d.prochain_evenement[0];
   const date = jour(p.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  remplir("c-stock",
+  const reste = ecart(ext, p.commander_avant);
+  remplir("c-stock", h("div", { class: "tete-carte" },
     question(`Assez de stock pour le ${date} ?`, p.stock_suffisant ? reponse("bon", "Oui") : reponse("critique", "Non")),
-    h("div", { class: "precision" }, `${p.theme} · ${dJour(p.date)}, dans ${ecart(ext, p.date)} jours` +
-      (p.stock_suffisant ? "" : ` · ${p.variantes_en_manque} variante${p.variantes_en_manque > 1 ? "s" : ""} en manque`)));
+    h("div", { class: "chiffres" },
+      chiffre(null, "Prochain événement", dJour(p.date), p.theme),
+      chiffre(null, "Jours jusqu'au prochain événement", `${ecart(ext, p.date)} jours`),
+      chiffre(null, "Jours restants pour commander à temps pour cet événement",
+        reste < 0 ? statut("critique", "délai dépassé") : `${reste} jours`,
+        `au plus tard le ${dJour(p.commander_avant)} · livraison en ${p.delai_livraison_jours} jours`),
+      p.stock_suffisant ? null : chiffre(null, "Variantes en manque ce jour-là", nb(p.variantes_en_manque)))));
 }
 
 // ======================================================================
@@ -427,7 +436,7 @@ function methode(d) {
     "Montants hors taxes. Coût d'un article : prix moyen payé sur les factures fournisseurs comptabilisées.",
     "Le merch rapporte-t-il : oui dès que les ventes cumulées dépassent les achats cumulés depuis le premier achat. Aire entre les courbes = écart : bleue quand les ventes sont devant, orange quand les achats sont devant. Achats encore en stock : valeur au coût d'achat du stock relevé dans Odoo.",
     "Prévisions (pointillés, teinte pâle) : ventes du même mois l'an passé ; achats = prévision de commande au coût d'achat moyen ; marge d'un événement programmé = celle de l'événement du même mois l'an passé. Un produit lancé en cours d'année n'est compté qu'à partir de son lancement.",
-    "Assez de stock pour le prochain événement : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent.",
+    "Assez de stock pour le prochain événement : non dès qu'une variante manquerait au plus tard ce jour-là, si les ventes de l'année écoulée se répètent. Jours restants pour commander à temps : jusqu'à la date de l'événement moins le délai de livraison du fournisseur le plus lent.",
     `Prévision de commande : hypothèse que chaque mois de l'année qui vient vend exactement comme le même mois de ${ref}. Le stock actuel est consommé d'abord. Commander avant = date du besoin (événement du mois, sinon le 1er) moins le délai de livraison du fournisseur.`,
     "Limite : l'ERP n'enregistre que les ventes réalisées. Un client reparti sans sa taille ne laisse aucune trace : les tailles en rupture sont sous-estimées.",
     "Top 5 : classé par marge totale en € ; le % = part du prix de vente HT qui reste une fois l'article payé. Flop 5 : classé par nombre d'articles vendus, le moins vendu d'abord ; à égalité, celui dont la plus faible part du stock acheté est partie. Un produit récent a eu moins de temps pour se vendre.",
