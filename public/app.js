@@ -241,15 +241,16 @@ function stock(d) {
   const p = d.prochain_evenement[0];
   const date = jour(p.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   const reste = ecart(ext, p.commander_avant);
-  remplir("c-stock", h("div", { class: "tete-carte" },
+  // Une information par ligne : libellé, puis valeur, puis précision.
+  const ligne = (lib, val, sous) => h("div", null, h("dt", null, lib), h("dd", null, h("strong", null, val), sous ? h("span", { class: "sec" }, ` · ${sous}`) : null));
+  remplir("c-stock",
     question(`Assez de stock pour le ${date} ?`, p.stock_suffisant ? reponse("bon", "Oui") : reponse("critique", "Non")),
-    h("div", { class: "chiffres" },
-      chiffre(null, "Prochain événement", dJour(p.date), p.theme),
-      chiffre(null, "Jours jusqu'au prochain événement", `${ecart(ext, p.date)} jours`),
-      chiffre(null, "Jours restants pour commander à temps pour cet événement",
-        reste < 0 ? statut("critique", "délai dépassé") : `${reste} jours`,
-        `au plus tard le ${dJour(p.commander_avant)} · livraison en ${p.delai_livraison_jours} jours`),
-      p.stock_suffisant ? null : chiffre(null, "Variantes en manque ce jour-là", nb(p.variantes_en_manque)))));
+    h("dl", { class: "lignes" },
+      ligne("Prochain événement", dJour(p.date), p.theme),
+      ligne("Jours jusqu'au prochain événement", `${ecart(ext, p.date)} jours`),
+      ligne("Jours restants pour commander à temps", reste < 0 ? statut("critique", "délai dépassé") : `${reste} jours`,
+        `au plus tard le ${dJour(p.commander_avant)}, livraison en ${p.delai_livraison_jours} jours`),
+      p.stock_suffisant ? null : ligne("Variantes en manque ce jour-là", nb(p.variantes_en_manque))));
 }
 
 // ======================================================================

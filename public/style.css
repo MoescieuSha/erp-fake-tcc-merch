@@ -115,10 +115,13 @@ h1 { font-size: 1.25rem; margin: 0; font-weight: 650; }
 #c-stock { padding: 18px 20px; }
 #c-stock h2.question { font-size: 2.1rem; }
 #c-stock .reponse svg { width: 2.3rem; height: 2.3rem; }
-#c-stock .chiffres { gap: 10px 36px; }
-#c-stock .chiffre .lib { font-size: 0.85rem; max-width: 15em; }
-#c-stock .chiffre .nb { font-size: 1.6rem; }
-#c-stock .chiffre .sous { font-size: 0.85rem; }
+/* Une information par ligne : libellé à gauche (colonne alignée), valeur juste après */
+#c-stock dl.lignes { display: grid; grid-template-columns: max-content auto; gap: 4px 16px; margin: 12px 0 0; font-size: 1.1rem; }
+#c-stock dl.lignes > div { display: contents; }
+#c-stock dt { color: var(--encre-2); }
+#c-stock dd { margin: 0; }
+#c-stock dd strong { font-weight: 650; font-variant-numeric: tabular-nums; }
+#c-stock dd .sec { font-size: 0.95rem; }
 .cle-barre { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }   /* légende des courbes */
 .cle-barre.s1 { background: var(--serie-1); }
 .cle-barre.s2 { background: var(--serie-2); }
@@ -206,7 +209,8 @@ table.chaleur { border-collapse: separate; border-spacing: 2px; max-width: 860px
   .vues { margin-left: 0; width: 100%; }
   .pied { grid-template-columns: minmax(0, 1fr); }
   #c-stock h2.question { font-size: 1.5rem; }
-  #c-stock .chiffre .nb { font-size: 1.3rem; }
+  #c-stock dl.lignes { grid-template-columns: minmax(0, 1fr); gap: 0; font-size: 1rem; }
+  #c-stock dd { margin-bottom: 6px; }
   .vues button { flex: 1; }
   .carte h2.question { font-size: 1.35rem; }
   .reponse svg { width: 1.5rem; height: 1.5rem; }
